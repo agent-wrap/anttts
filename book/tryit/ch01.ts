@@ -1,0 +1,98 @@
+// Chapter 1 — Three nodes. The whole language, and its one operation.
+
+export type Expr =
+  | { kind: "var"; name: string } // x
+  | { kind: "lam"; binder: string; body: Expr } // λ x. body
+  | { kind: "app"; fn: Expr; arg: Expr }; // fn arg
+
+export const v = (name: string): Expr => ({ kind: "var", name });
+export const lam = (binder: string, body: Expr): Expr => ({ kind: "lam", binder, body });
+export const app = (fn: Expr, ...args: Expr[]): Expr => args.reduce<Expr>((f, arg) => ({ kind: "app", fn: f, arg }), fn);
+
+// Print the way AnTT writes terms: λ x y. f (g x) y
+export function show(e: Expr, nested = false): string {
+  const wrap = (s: string): string => (nested ? `(${s})` : s);
+  switch (e.kind) {
+    case "var":
+      return e.name;
+    case "lam": {
+      const binders: string[] = [];
+      let body: Expr = e;
+      while (body.kind === "lam") {
+        binders.push(body.binder);
+        body = body.body;
+      }
+      return wrap(`λ ${binders.join(" ")}. ${show(body)}`);
+    }
+    case "app": {
+      const fn = e.fn.kind === "lam" ? show(e.fn, true) : show(e.fn);
+      return wrap(`${fn} ${show(e.arg, true)}`);
+    }
+  }
+}
+
+// A variable occurrence is free when no enclosing λ binds its name.
+export function freeVars(e: Expr): Set<string> {
+  switch (e.kind) {
+    case "var":
+      return new Set([e.name]);
+    case "lam": {
+      const inner = freeVars(e.body);
+      inner.delete(e.binder);
+      return inner;
+    }
+    case "app":
+      return new Set([...freeVars(e.fn), ...freeVars(e.arg)]);
+  }
+}
+
+let counter = 0;
+const freshName = (base: string): string => `${base}${++counter}`;
+
+// e[a/x]: replace every FREE occurrence of x in e by a.
+export function subst(e: Expr, x: string, a: Expr): Expr {
+  switch (e.kind) {
+    case "var":
+      return e.name === x ? a : e;
+    case "app":
+      return app(subst(e.fn, x, a), subst(e.arg, x, a));
+    case "lam": {
+      if (e.binder === x) return e; // x is rebound here: nothing inside is free
+      if (freeVars(a).has(e.binder)) {
+        // The trap: `a` mentions this binder's name. Rename the binder first.
+        const y = freshName(e.binder);
+        return lam(y, subst(subst(e.body, e.binder, v(y)), x, a));
+      }
+      return lam(e.binder, subst(e.body, x, a));
+    }
+  }
+}
+
+// One beta step, leftmost-outermost. null means: no redex left.
+export function step(e: Expr): Expr | null {
+  switch (e.kind) {
+    case "var":
+      return null;
+    case "lam": {
+      const body = step(e.body);
+      return body === null ? null : lam(e.binder, body);
+    }
+    case "app": {
+      if (e.fn.kind === "lam") return subst(e.fn.body, e.fn.binder, e.arg); // beta
+      const fn = step(e.fn);
+      if (fn !== null) return app(fn, e.arg);
+      const arg = step(e.arg);
+      return arg === null ? null : app(e.fn, arg);
+    }
+  }
+}
+
+// Run: step until nothing steps. A cap, because some terms never stop.
+export function normalize(e: Expr, cap = 1000): string {
+  for (let i = 0; i < cap; i++) {
+    const next = step(e);
+    if (next === null) return show(e);
+    e = next;
+  }
+  return `(still stepping after ${cap} steps)`;
+}

@@ -1,0 +1,4 @@
+node_modules/
+# The book (scripts/BOOK.md): build output.
+site/
+book/sandbox/

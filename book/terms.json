@@ -1,0 +1,519 @@
+{
+  "comment": [
+    "Two jobs, one file.",
+    "",
+    "1. The forward-reference gate: each technical term names the chapter",
+    "   that defines it. scripts/book-gates.ts fails the build when a",
+    "   term's first occurrence in reading order lands before its defining",
+    "   chapter. Matching is case-insensitive on word boundaries, over the",
+    "   chapters' full text including code fences.",
+    "",
+    "2. The reader-facing notation card, book/NOTATION.md, generated from",
+    "   this file by scripts/gen-notation-card.ts. `say` is how to read the",
+    "   term out loud; `gloss` is the one-line meaning; `symbol` is the",
+    "   notation, where the term has one.",
+    "",
+    "An entry may set \"gate\": false to opt out of job 1, only for terms",
+    "that are also ordinary English. It must then carry a `gateNote`",
+    "saying why, and the gate counts the exemptions out loud."
+  ],
+  "terms": {
+    "kernel": {
+      "chapter": 1,
+      "say": "kernel",
+      "gloss": "The small component that checks proofs. The only part of a proof assistant that has to be correct."
+    },
+    "term": {
+      "chapter": 1,
+      "say": "term",
+      "gloss": "The tree the kernel checks: variables, functions, calls, and later types too."
+    },
+    "λ": {
+      "chapter": 1,
+      "symbol": "`λ x. t`",
+      "say": "lambda",
+      "gloss": "A function: `λ x. body` takes `x` and returns `body`."
+    },
+    "bound variable": {
+      "chapter": 1,
+      "say": "bound variable",
+      "gloss": "A variable that refers to a λ around it."
+    },
+    "free variable": {
+      "chapter": 1,
+      "say": "free variable",
+      "gloss": "A variable with no λ around it that binds it. Its meaning comes from outside."
+    },
+    "closed": {
+      "chapter": 1,
+      "gate": false,
+      "gateNote": "Also ordinary English (\"closed\" in its everyday sense); the technical sense is defined in chapter 1.",
+      "say": "closed",
+      "gloss": "A term with no free variables."
+    },
+    "alpha-equivalence": {
+      "chapter": 1,
+      "say": "alpha equivalence",
+      "gloss": "Two terms that differ only in the names of their bound variables are the same term."
+    },
+    "substitution": {
+      "chapter": 1,
+      "symbol": "`e[a/x]`",
+      "say": "substitution",
+      "gloss": "Replace each free occurrence of a variable with a term."
+    },
+    "capture": {
+      "chapter": 1,
+      "say": "capture",
+      "gloss": "A substitution bug: a free variable of the new term ends up bound by a λ it passes under."
+    },
+    "beta": {
+      "chapter": 1,
+      "symbol": "β",
+      "say": "beta",
+      "gloss": "The one rule of computation: `(λ x. b) a` steps to `b[a/x]`."
+    },
+    "redex": {
+      "chapter": 1,
+      "say": "redex",
+      "gloss": "A call whose function is a λ, so beta can fire."
+    },
+    "normal form": {
+      "chapter": 1,
+      "say": "normal form",
+      "gloss": "A term with no redex left anywhere: the answer of a program."
+    },
+    "index": {
+      "chapter": 2,
+      "say": "index",
+      "gloss": "Chapter 2: a variable written as the number of binders between it and its λ (a de Bruijn index). Chapter 8: an argument of a data type that each constructor may set to its own value."
+    },
+    "type": {
+      "chapter": 3,
+      "gate": false,
+      "gateNote": "Ordinary English and a TypeScript word; the book uses it from chapter 1 in the TypeScript sense, and chapter 3 defines the kernel's sense.",
+      "say": "type",
+      "gloss": "What a term is allowed to be. The kernel refuses a term with no type."
+    },
+    "arrow": {
+      "chapter": 3,
+      "symbol": "`A → B`",
+      "say": "arrow",
+      "gloss": "The type of functions from `A` to `B`.",
+      "gate": false,
+      "gateNote": "Chapter 1 uses it for TypeScript's arrow functions, before chapter 3 defines the arrow type."
+    },
+    "judgment": {
+      "chapter": 3,
+      "say": "judgment",
+      "gloss": "One statement of the type checker, such as \"in this context, `e` has type `T`\"."
+    },
+    "turnstile": {
+      "chapter": 3,
+      "symbol": "`Γ ⊢ e : T`",
+      "say": "turnstile",
+      "gloss": "The symbol between the context and the rest of a judgment."
+    },
+    "infer": {
+      "chapter": 3,
+      "symbol": "`Γ ⊢ e ⇒ T`",
+      "say": "infer",
+      "gloss": "Given a term, work out its type."
+    },
+    "bidirectional": {
+      "chapter": 3,
+      "say": "bidirectional",
+      "gloss": "A type checker with two modes: infer a type, or check a term against a given type."
+    },
+    "annotation": {
+      "chapter": 3,
+      "say": "annotation",
+      "gloss": "A term with its type written next to it, `the T e`, so that the kernel can infer it."
+    },
+    "Π type": {
+      "chapter": 4,
+      "symbol": "`(x : A) → B`",
+      "say": "pi type",
+      "gloss": "A function type whose result type may mention the argument."
+    },
+    "universe": {
+      "chapter": 4,
+      "symbol": "`Type α`",
+      "say": "universe",
+      "gloss": "A type whose elements are types."
+    },
+    "level": {
+      "chapter": 4,
+      "say": "level",
+      "gloss": "The number on a universe. `Type α` lives in `Type (α + 1)`."
+    },
+    "level parameter": {
+      "chapter": 4,
+      "say": "level parameter",
+      "gloss": "A name for a level that a declaration takes, such as `α` in `c {α}`."
+    },
+    "cumulativity": {
+      "chapter": 4,
+      "say": "cumulativity",
+      "gloss": "A rule that lets a type of one level count as a type of every higher level. AnTT has none."
+    },
+    "axiom": {
+      "chapter": 4,
+      "say": "axiom",
+      "gloss": "A name with a type and no value. The kernel trusts it."
+    },
+    "environment": {
+      "chapter": 4,
+      "say": "environment",
+      "gloss": "The names the kernel knows: definitions, axioms and data types."
+    },
+    "Curry–Howard": {
+      "chapter": 5,
+      "say": "Curry Howard",
+      "gloss": "The reading of types as statements and of programs as their proofs."
+    },
+    "proposition": {
+      "chapter": 5,
+      "say": "proposition",
+      "gloss": "A statement. Read as a type, its values are its proofs."
+    },
+    "value": {
+      "chapter": 6,
+      "gate": false,
+      "gateNote": "Ordinary English and a TypeScript word, used from chapter 4 in that sense; chapter 6 defines the kernel's values.",
+      "say": "value",
+      "gloss": "The result of evaluation."
+    },
+    "closure": {
+      "chapter": 6,
+      "say": "closure",
+      "gloss": "A function value: the body's code with the environment it was made in."
+    },
+    "neutral": {
+      "chapter": 6,
+      "say": "neutral",
+      "gloss": "A value stuck on a variable: a head that cannot compute, and a spine of pending operations."
+    },
+    "spine": {
+      "chapter": 6,
+      "say": "spine",
+      "gloss": "The list of operations, such as calls, that wait on a neutral's head."
+    },
+    "de Bruijn level": {
+      "chapter": 6,
+      "say": "de Bruijn level",
+      "gloss": "A variable written as the number of binders opened before it, counted from the outside."
+    },
+    "quote": {
+      "chapter": 6,
+      "say": "quote",
+      "gloss": "Turn a value back into a term."
+    },
+    "NbE": {
+      "chapter": 6,
+      "say": "N B E",
+      "gloss": "Normalization by evaluation: evaluate, then quote, to get a normal form."
+    },
+    "fuel": {
+      "chapter": 6,
+      "say": "fuel",
+      "gloss": "A count of steps. When it runs out, the kernel refuses instead of running forever."
+    },
+    "judge": {
+      "chapter": 7,
+      "say": "judge",
+      "gloss": "The part of the kernel that decides whether two terms are equal."
+    },
+    "definition": {
+      "chapter": 7,
+      "gate": false,
+      "gateNote": "Ordinary English, used in its everyday sense before chapter 7 defines the kernel's definitions.",
+      "say": "definition",
+      "gloss": "A name with a type and a value."
+    },
+    "delta": {
+      "chapter": 7,
+      "symbol": "δ",
+      "say": "delta",
+      "gloss": "The rule that unfolds a definition to its value."
+    },
+    "definitionally equal": {
+      "chapter": 7,
+      "say": "definitionally equal",
+      "gloss": "Equal by computation and the eta rules, so the kernel sees it alone."
+    },
+    "eta": {
+      "chapter": 7,
+      "symbol": "η",
+      "say": "eta",
+      "gloss": "A rule of equality: a function is equal to `λ x. f x`, a record to the record of its projections."
+    },
+    "record": {
+      "chapter": 7,
+      "symbol": "`{a : A; b : B a}`",
+      "gate": false,
+      "gateNote": "Ordinary English and the TypeScript `Record` type, both used before chapter 7.",
+      "say": "record",
+      "gloss": "A list of named fields, where each field's type may mention earlier fields."
+    },
+    "Σ type": {
+      "chapter": 7,
+      "symbol": "`(x : A) × B x`",
+      "say": "sigma type",
+      "gloss": "A record of two fields, where the second's type depends on the first."
+    },
+    "unit type": {
+      "chapter": 7,
+      "say": "unit type",
+      "gloss": "The record with no fields, `{}`. It has exactly one value."
+    },
+    "conversion": {
+      "chapter": 7,
+      "say": "conversion",
+      "gloss": "The judge's check that two values are equal."
+    },
+    "data type": {
+      "chapter": 8,
+      "say": "data type",
+      "gloss": "A type declared by the list of its constructors."
+    },
+    "constructor": {
+      "chapter": 8,
+      "say": "constructor",
+      "gloss": "One way to build a value of a data type, such as `zero` or `suc`."
+    },
+    "field": {
+      "chapter": 8,
+      "gate": false,
+      "gateNote": "Also a TypeScript property name (`fields`) in code shown from chapter 4.",
+      "say": "field",
+      "gloss": "A part of a record, or an argument of a constructor."
+    },
+    "parameter": {
+      "chapter": 8,
+      "gate": false,
+      "gateNote": "Ordinary English and the TypeScript sense of a function parameter, used before chapter 8.",
+      "say": "parameter",
+      "gloss": "An argument of a data type that is the same in every constructor, such as `A` in `List A`."
+    },
+    "nominal": {
+      "chapter": 8,
+      "say": "nominal",
+      "gloss": "A data type's name is part of its identity: a copy with another name is another type."
+    },
+    "strict positivity": {
+      "chapter": 8,
+      "say": "strict positivity",
+      "gloss": "The rule that a data type may occur in a field only to the right of every arrow."
+    },
+    "eliminator": {
+      "chapter": 9,
+      "symbol": "`elim D`",
+      "say": "eliminator",
+      "gloss": "The one function that takes apart a data type: case analysis and recursion that always stops."
+    },
+    "motive": {
+      "chapter": 9,
+      "say": "motive",
+      "gloss": "The argument of an eliminator that gives the result type for each value."
+    },
+    "method": {
+      "chapter": 9,
+      "say": "method",
+      "gloss": "The argument of an eliminator that handles one constructor."
+    },
+    "induction hypothesis": {
+      "chapter": 9,
+      "say": "induction hypothesis",
+      "gloss": "The answer for a smaller value, which the eliminator gives to a method."
+    },
+    "recursive field": {
+      "chapter": 9,
+      "say": "recursive field",
+      "gloss": "A field whose type is the data type itself."
+    },
+    "ι": {
+      "chapter": 9,
+      "symbol": "ι",
+      "say": "iota",
+      "gloss": "The rule that makes an eliminator compute when it meets a constructor."
+    },
+    "large elimination": {
+      "chapter": 9,
+      "say": "large elimination",
+      "gloss": "An eliminator whose motive returns types."
+    },
+    "induction": {
+      "chapter": 9,
+      "say": "induction",
+      "gloss": "A proof by the eliminator, with a motive that returns a statement."
+    },
+    "refl": {
+      "chapter": 10,
+      "symbol": "`refl`",
+      "say": "refl",
+      "gloss": "The one constructor of equality: a proof that a value equals itself."
+    },
+    "J": {
+      "chapter": 10,
+      "symbol": "J",
+      "gate": false,
+      "gateNote": "A single letter; a word match finds it inside identifiers in every chapter.",
+      "say": "J",
+      "gloss": "The eliminator of equality."
+    },
+    "cong": {
+      "chapter": 10,
+      "say": "cong",
+      "gloss": "From `x = y`, a proof of `f x = f y`."
+    },
+    "interval": {
+      "chapter": 11,
+      "symbol": "`𝕀`",
+      "say": "interval",
+      "gloss": "The segment from 0 to 1. Not a type: it stands only as the domain of a Π."
+    },
+    "dimension": {
+      "chapter": 11,
+      "say": "dimension",
+      "gloss": "A point of the interval: `0`, `1`, or a variable of `𝕀`."
+    },
+    "pretype": {
+      "chapter": 11,
+      "say": "pretype",
+      "gloss": "A form with no level, such as `(i : 𝕀) → A`. No universe contains it."
+    },
+    "cofibration": {
+      "chapter": 11,
+      "symbol": "`φ`",
+      "say": "cofibration",
+      "gloss": "A formula about dimensions, built from `r = s`, `∧`, `∨`, `⊤` and `⊥`."
+    },
+    "generic point": {
+      "chapter": 11,
+      "say": "generic point",
+      "gloss": "A dimension variable that nothing is known about. A cofibration holds when it holds there."
+    },
+    "union-find": {
+      "chapter": 11,
+      "say": "union find",
+      "gloss": "The table of a context's equations between dimensions: each variable points at what it equals."
+    },
+    "clause": {
+      "chapter": 11,
+      "say": "clause",
+      "gloss": "A list of equations that must all hold. A cofibration is a list of clauses, joined by ∨."
+    },
+    "face": {
+      "chapter": 11,
+      "symbol": "`φ ↦ t`",
+      "say": "face",
+      "gloss": "One case of a split: a cofibration and the body that applies where it holds."
+    },
+    "dead position": {
+      "chapter": 11,
+      "say": "dead position",
+      "gloss": "A body under a face that can never hold. It is never typed, but it is still sorted."
+    },
+    "split": {
+      "chapter": 11,
+      "symbol": "`[φ₁ ↦ t₁ | … ]`",
+      "gate": false,
+      "gateNote": "Ordinary English (\"that split\"), used in chapters 3, 4 and 10 before chapter 11 defines splits.",
+      "say": "split",
+      "gloss": "A term given by cases on cofibrations. Its faces must cover and agree where they overlap."
+    },
+    "extension type": {
+      "chapter": 12,
+      "symbol": "`Ext (i). A [φ ↦ u]`",
+      "say": "extension type",
+      "gloss": "The type of lines in `A` that equal `u` where `φ` holds. A path is one with two faces."
+    },
+    "boundary": {
+      "chapter": 12,
+      "say": "boundary",
+      "gloss": "The faces of an extension type, with their bodies: what an element must be where each face holds."
+    },
+    "function extensionality": {
+      "chapter": 12,
+      "say": "function extensionality",
+      "gloss": "Two functions that agree at every input are equal. With paths it is a one-line proof."
+    },
+    "proposition symbol": {
+      "chapter": 12,
+      "say": "proposition symbol",
+      "gloss": "A cofibration constant with no proof. It holds only where a context assumes it."
+    },
+    "seal": {
+      "chapter": 12,
+      "say": "seal",
+      "gloss": "A definition whose body is visible only where its proposition symbols hold."
+    },
+    "path": {
+      "chapter": 12,
+      "symbol": "`Path A a b`",
+      "gate": false,
+      "gateNote": "Named in chapters 1 and 10 as what is to come, before chapter 12 defines it.",
+      "say": "path",
+      "gloss": "A line from `a` to `b`: `Ext (i). A [i = 0 ↦ a | i = 1 ↦ b]`."
+    },
+    "coe": {
+      "chapter": 13,
+      "symbol": "`coe r s (z. A) t`",
+      "say": "coe",
+      "gloss": "Coercion: move `t` from `A` at `z = r` to `A` at `z = s`."
+    },
+    "hcom": {
+      "chapter": 13,
+      "symbol": "`hcom r s A [φ ↦ z. u] b`",
+      "say": "h com",
+      "gloss": "Composition: from a cap `b` and tubes `u`, make the lid of the box at `s`."
+    },
+    "Kan": {
+      "chapter": 13,
+      "say": "Kan",
+      "gloss": "A type that has `coe` and `hcom`. Every type of AnTT is Kan, and no pretype is."
+    },
+    "tube": {
+      "chapter": 13,
+      "symbol": "`φ ↦ z. u`",
+      "say": "tube",
+      "gloss": "A side of an `hcom` box: a line in `z`, present where `φ` holds, that starts at the cap."
+    },
+    "regularity": {
+      "chapter": 13,
+      "say": "regularity",
+      "gloss": "The equation \"coe along a constant line is the identity\". AnTT does not have it."
+    },
+    "forgery": {
+      "chapter": 16,
+      "say": "forgery",
+      "gloss": "A closed term of type `Empty` that a kernel accepts: a proof of false."
+    },
+    "canonicity": {
+      "chapter": 16,
+      "say": "canonicity",
+      "gloss": "Every closed term of a data type computes to one of its constructors."
+    },
+    "wrong yes": {
+      "chapter": 16,
+      "say": "wrong yes",
+      "gloss": "A text that a kernel accepted and should have refused."
+    },
+    "device": {
+      "chapter": 16,
+      "say": "device",
+      "gloss": "A part of a kernel that only saves time or memory, such as a memo of calls. If it is wrong, it can change a verdict."
+    },
+    "plain way": {
+      "chapter": 16,
+      "say": "plain way",
+      "gloss": "A build of AnTT's kernel with its devices off. Its verdicts must equal the usual build's."
+    },
+    "soundness": {
+      "chapter": 16,
+      "say": "soundness",
+      "gloss": "A kernel accepts no closed term of type `Empty`, so it proves nothing false."
+    }
+  }
+}

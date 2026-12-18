@@ -1,0 +1,27 @@
+{
+  "name": "anttts-book",
+  "private": true,
+  "description": "The tools that build and check the anttts book. Run from this folder; each script works from the repository root.",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit -p .",
+    "sync": "cd .. && bun run scripts/book-sync.ts",
+    "gen": "cd .. && bun run scripts/gen-summary.ts && bun run scripts/gen-notation-card.ts",
+    "gates": "cd .. && bun run scripts/book-gates.ts",
+    "sandbox": "cd .. && bun build scripts/sandbox/sandbox.ts --outfile book/sandbox/sandbox.js --target browser --minify && bun build scripts/sandbox/kernel-entry.ts --outfile book/sandbox/antt-kernel.js --target browser --minify && bun build scripts/sandbox/typecheck-worker.ts --outfile book/sandbox/typecheck.js --target browser --minify && bun run scripts/sandbox/libs.ts",
+    "site": "bun run sandbox && ./site.sh build",
+    "serve": "bun run sandbox && ./site.sh serve --port ${PORT:-3007}"
+  },
+  "devDependencies": {
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.15",
+    "@lezer/highlight": "^1.2.5",
+    "@types/bun": "latest",
+    "codemirror": "^6.0.2",
+    "sucrase": "^3.35.1",
+    "typescript": "^5.9.0"
+  }
+}

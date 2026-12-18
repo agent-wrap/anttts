@@ -1,0 +1,23 @@
+name: book
+on: [push, pull_request]
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --cwd scripts --frozen-lockfile
+      # The book's tools and every file under book/tryit, under the strict flags.
+      - run: bun run --cwd scripts check
+      # Chapters equal their regeneration, exercises start unsolved and
+      # their solutions solve them, rule citations land in docs/RULES.md,
+      # no forward references, generated pages fresh (scripts/BOOK.md).
+      - run: bun run --cwd scripts gates
+      # Links in the chapters (DOIs, pinned GitHub blobs, relative repo
+      # paths). Accept 403/429: some DOI landing pages bot-wall while
+      # still resolving.
+      - name: book link check
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --accept 200,201,202,203,204,206,301,302,403,429 'book/**/*.md'
+          fail: true
