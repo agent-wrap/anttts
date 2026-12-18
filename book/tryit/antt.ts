@@ -25,6 +25,12 @@ export class Antt {
     return this.session.load(src).error?.kind ?? "admitted";
   }
 
+  /** The normal form of an admitted definition as text, printing nothing. */
+  normal(name: string): string {
+    const r = normalForm(this.session.kernel, name);
+    return r.ok ? r.text : r.kind;
+  }
+
   /** Prints the normal form of an admitted definition. */
   nf(name: string): void {
     const r = normalForm(this.session.kernel, name);

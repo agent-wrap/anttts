@@ -38,6 +38,15 @@ explained properly where it first appears.
 | `coe r s (z. A) t` | coe | Coercion: move `t` from `A` at `z = r` to `A` at `z = s`. | [13](ch13.md) |
 | `hcom r s A [φ ↦ z. u] b` | h com | Composition: from a cap `b` and tubes `u`, make the lid of the box at `s`. | [13](ch13.md) |
 | `φ ↦ z. u` | tube | A side of an `hcom` box: a line in `z`, present where `φ` holds, that starts at the cap. | [13](ch13.md) |
+| `Equiv A B` | equivalence | A function whose fibers are all contractible. AnTT's kernel has it built in as `Prim.Equiv`. | [14](ch14.md) |
+| `Fiber A B f b` | fiber | The points `x` with a path from `f x` to `b`: a record of the point and the path. | [14](ch14.md) |
+| `IsContr C` | contractible | A type with a center and a path from each point to that center. | [14](ch14.md) |
+| `V r A B e` | V type | A type that is `A` where `r = 0` and `B` where `r = 1`, glued along the equivalence `e`. | [14](ch14.md) |
+| `ua e` | u-a | The path `⟨i⟩ V i A B e` from `A` to `B` in the universe. | [14](ch14.md) |
+| `vin r A B e u v` | v-in | An element of a V type: `u` in `A` and `v` in `B`, with `v` equal to `e.0 u` where `r = 0`. | [14](ch14.md) |
+| `vproj r A B e t` | v-proj | Takes an element of a V type to `B`: `e.0 t` where `r = 0`, `t` where `r = 1`. | [14](ch14.md) |
+| `hcom r s (Type ℓ) [φ ↦ z. B] A` | composite | An `hcom` at the universe. It does not compute: it is a type of its own, whose elements are boxes. | [14](ch14.md) |
+| `box r s A [φ ↦ (z. B) u] a` | box | An element of a composite: a cap in `A` and a side on each face. `cap` takes the cap out again. | [14](ch14.md) |
 | `loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]` | path constructor | A constructor with dimensions and a boundary. Where a face of the boundary holds, it is that face's term. | [15](ch15.md) |
 | `T²` | torus | A square whose opposite sides are glued: a point, two loops, and a square constructor between them. | [15](ch15.md) |
 | `Trunc A` | truncation | `A` with any two points joined by a path: only the fact that `A` has an element remains. | [15](ch15.md) |
@@ -108,6 +117,7 @@ explained properly where it first appears.
 | **seal** | seal | A definition whose body is visible only where its proposition symbols hold. | [12](ch12.md) |
 | **Kan** | Kan | A type that has `coe` and `hcom`. Every type of AnTT is Kan, and no pretype is. | [13](ch13.md) |
 | **regularity** | regularity | The equation "coe along a constant line is the identity". AnTT does not have it. | [13](ch13.md) |
+| **univalence** | univalence | An equivalence between two types gives a path between them in the universe. In AnTT it is `ua e`, built from a V type. | [14](ch14.md) |
 | **higher inductive type** | higher inductive type | A data type with constructors that build paths as well as points, such as the circle. | [15](ch15.md) |
 | **core text** | core text | The text form that AnTT's kernel reads: declarations and terms with nothing left to fill in. | [15](ch15.md) |
 | **plain** | plain | A data declaration with no constructor that has a dimension and no sort with an index. `hcom` goes through its constructors. | [15](ch15.md) |
@@ -117,6 +127,10 @@ explained properly where it first appears.
 | **device** | device | A part of a kernel that only saves time or memory, such as a memo of calls. If it is wrong, it can change a verdict. | [16](ch16.md) |
 | **plain way** | plain way | A build of AnTT's kernel with its devices off. Its verdicts must equal the usual build's. | [16](ch16.md) |
 | **soundness** | soundness | A kernel accepts no closed term of type `Empty`, so it proves nothing false. | [16](ch16.md) |
+| **fixture** | fixture | A file of core text whose first line states the verdict a kernel must give: `-- expect: accept`, or `-- expect: reject [Kind] name`. | [18](ch18.md) |
+| **sidecar** | sidecar | The file `X.core.nf` beside a fixture: the normal form that line 2 names, byte for byte. | [18](ch18.md) |
+| **twin** | twin | The accept fixture beside a reject fixture: the nearby text that must pass, so that the pair marks the edge of a rule. | [18](ch18.md) |
+| **de Bruijn criterion** | de Bruijn criterion | The program that checks proofs must be small and simple enough for a person to check, or to write again, however large the rest of the system is. | [18](ch18.md) |
 
 ## Two conventions worth stating once
 

@@ -569,6 +569,91 @@
       "symbol": "`fcoe r s (z. X p̄ ē) t`",
       "say": "f coe",
       "gloss": "A formal coercion from one index of a data type to another. It computes only when its ends are the same."
+    },
+    "equivalence": {
+      "chapter": 14,
+      "gate": false,
+      "gateNote": "Chapters 1 and 2 use \"alpha-equivalence\", the sameness of terms up to bound names, before chapter 14 defines equivalences of types.",
+      "symbol": "`Equiv A B`",
+      "say": "equivalence",
+      "gloss": "A function whose fibers are all contractible. AnTT's kernel has it built in as `Prim.Equiv`."
+    },
+    "fiber": {
+      "chapter": 14,
+      "symbol": "`Fiber A B f b`",
+      "say": "fiber",
+      "gloss": "The points `x` with a path from `f x` to `b`: a record of the point and the path."
+    },
+    "contractible": {
+      "chapter": 14,
+      "symbol": "`IsContr C`",
+      "say": "contractible",
+      "gloss": "A type with a center and a path from each point to that center."
+    },
+    "univalence": {
+      "chapter": 14,
+      "gate": false,
+      "gateNote": "Named in chapter 1 as what is to come, before chapter 14 defines it.",
+      "say": "univalence",
+      "gloss": "An equivalence between two types gives a path between them in the universe. In AnTT it is `ua e`, built from a V type."
+    },
+    "V type": {
+      "chapter": 14,
+      "symbol": "`V r A B e`",
+      "say": "V type",
+      "gloss": "A type that is `A` where `r = 0` and `B` where `r = 1`, glued along the equivalence `e`."
+    },
+    "ua": {
+      "chapter": 14,
+      "symbol": "`ua e`",
+      "say": "u-a",
+      "gloss": "The path `⟨i⟩ V i A B e` from `A` to `B` in the universe."
+    },
+    "vin": {
+      "chapter": 14,
+      "symbol": "`vin r A B e u v`",
+      "say": "v-in",
+      "gloss": "An element of a V type: `u` in `A` and `v` in `B`, with `v` equal to `e.0 u` where `r = 0`."
+    },
+    "vproj": {
+      "chapter": 14,
+      "symbol": "`vproj r A B e t`",
+      "say": "v-proj",
+      "gloss": "Takes an element of a V type to `B`: `e.0 t` where `r = 0`, `t` where `r = 1`."
+    },
+    "composite": {
+      "chapter": 14,
+      "symbol": "`hcom r s (Type ℓ) [φ ↦ z. B] A`",
+      "say": "composite",
+      "gloss": "An `hcom` at the universe. It does not compute: it is a type of its own, whose elements are boxes."
+    },
+    "box": {
+      "chapter": 14,
+      "gate": false,
+      "gateNote": "Ordinary English, and chapter 13 draws an `hcom` as a box, before chapter 14 defines the `box` former.",
+      "symbol": "`box r s A [φ ↦ (z. B) u] a`",
+      "say": "box",
+      "gloss": "An element of a composite: a cap in `A` and a side on each face. `cap` takes the cap out again."
+    },
+    "fixture": {
+      "chapter": 18,
+      "say": "fixture",
+      "gloss": "A file of core text whose first line states the verdict a kernel must give: `-- expect: accept`, or `-- expect: reject [Kind] name`."
+    },
+    "sidecar": {
+      "chapter": 18,
+      "say": "sidecar",
+      "gloss": "The file `X.core.nf` beside a fixture: the normal form that line 2 names, byte for byte."
+    },
+    "twin": {
+      "chapter": 18,
+      "say": "twin",
+      "gloss": "The accept fixture beside a reject fixture: the nearby text that must pass, so that the pair marks the edge of a rule."
+    },
+    "de Bruijn criterion": {
+      "chapter": 18,
+      "say": "de Bruijn criterion",
+      "gloss": "The program that checks proofs must be small and simple enough for a person to check, or to write again, however large the rest of the system is."
     }
   }
 }

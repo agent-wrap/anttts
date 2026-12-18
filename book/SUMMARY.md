@@ -17,9 +17,11 @@
 - [Chapter 11 — The interval](ch11.md)
 - [Chapter 12 — Paths are extension types](ch12.md)
 - [Chapter 13 — Coercion and composition](ch13.md)
+- [Chapter 14 — Univalence](ch14.md)
 - [Chapter 15 — Higher inductive types](ch15.md)
 - [Chapter 16 — Break your kernel](ch16.md)
 - [Chapter 17 — What AnTT adds](ch17.md)
+- [Chapter 18 — One proof, two checkers](ch18.md)
 
 ---
 
