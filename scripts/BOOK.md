@@ -84,7 +84,8 @@ block is an editor.
   the output with the chapter's.
 - A block that imports from `../../src/` gets the real kernel:
   `sandbox/kernel-entry.ts` bundled as `book/sandbox/antt-kernel.js`.
-  It is empty until the kernel in `src/` exists.
+  It exports `Kernel`, `Session`, `normalForm` and `printTerm`, and
+  `tryit/antt.ts` wraps them for the chapters.
 - `sandbox/typecheck-worker.ts` is the TypeScript compiler in a second
   worker. It loads on the first edit or run. Type errors are underlined
   and listed above the output, and never stop a run.

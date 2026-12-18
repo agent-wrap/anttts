@@ -38,6 +38,12 @@ explained properly where it first appears.
 | `coe r s (z. A) t` | coe | Coercion: move `t` from `A` at `z = r` to `A` at `z = s`. | [13](ch13.md) |
 | `hcom r s A [φ ↦ z. u] b` | h com | Composition: from a cap `b` and tubes `u`, make the lid of the box at `s`. | [13](ch13.md) |
 | `φ ↦ z. u` | tube | A side of an `hcom` box: a line in `z`, present where `φ` holds, that starts at the cap. | [13](ch13.md) |
+| `loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]` | path constructor | A constructor with dimensions and a boundary. Where a face of the boundary holds, it is that face's term. | [15](ch15.md) |
+| `T²` | torus | A square whose opposite sides are glued: a point, two loops, and a square constructor between them. | [15](ch15.md) |
+| `Trunc A` | truncation | `A` with any two points joined by a path: only the fact that `A` has an element remains. | [15](ch15.md) |
+| `hcom r s X [φ ↦ j. t] b` | f h com | A formal composition: an `hcom` at a data type that is not plain, which is a value of its own. | [15](ch15.md) |
+| `tcoe r s (z. X p̄) ⟨ē⟩ t` | t coe | Coercion along the parameters of a data type: the fields are moved and the constructor is built again. | [15](ch15.md) |
+| `fcoe r s (z. X p̄ ē) t` | f coe | A formal coercion from one index of a data type to another. It computes only when its ends are the same. | [15](ch15.md) |
 
 ## Words
 
@@ -102,6 +108,9 @@ explained properly where it first appears.
 | **seal** | seal | A definition whose body is visible only where its proposition symbols hold. | [12](ch12.md) |
 | **Kan** | Kan | A type that has `coe` and `hcom`. Every type of AnTT is Kan, and no pretype is. | [13](ch13.md) |
 | **regularity** | regularity | The equation "coe along a constant line is the identity". AnTT does not have it. | [13](ch13.md) |
+| **higher inductive type** | higher inductive type | A data type with constructors that build paths as well as points, such as the circle. | [15](ch15.md) |
+| **core text** | core text | The text form that AnTT's kernel reads: declarations and terms with nothing left to fill in. | [15](ch15.md) |
+| **plain** | plain | A data declaration with no constructor that has a dimension and no sort with an index. `hcom` goes through its constructors. | [15](ch15.md) |
 | **forgery** | forgery | A closed term of type `Empty` that a kernel accepts: a proof of false. | [16](ch16.md) |
 | **canonicity** | canonicity | Every closed term of a data type computes to one of its constructors. | [16](ch16.md) |
 | **wrong yes** | wrong yes | A text that a kernel accepted and should have refused. | [16](ch16.md) |

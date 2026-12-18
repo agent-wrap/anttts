@@ -13,7 +13,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 /** Chapters that are planned and held back: their numbers may be missing
  *  while later chapters exist. The gates fail once a held chapter is
  *  written, so that it is taken out of this set. */
-export const HELD_CHAPTERS = new Set<number>([14, 15]);
+export const HELD_CHAPTERS = new Set<number>([14]);
 
 const chapterFile = (n: number): string => `ch${String(n).padStart(2, "0")}.md`;
 

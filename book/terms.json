@@ -514,6 +514,61 @@
       "chapter": 16,
       "say": "soundness",
       "gloss": "A kernel accepts no closed term of type `Empty`, so it proves nothing false."
+    },
+    "higher inductive type": {
+      "chapter": 15,
+      "gate": false,
+      "gateNote": "Named in chapter 1 as what is to come, before chapter 15 defines it.",
+      "say": "higher inductive type",
+      "gloss": "A data type with constructors that build paths as well as points, such as the circle."
+    },
+    "core text": {
+      "chapter": 15,
+      "say": "core text",
+      "gloss": "The text form that AnTT's kernel reads: declarations and terms with nothing left to fill in."
+    },
+    "path constructor": {
+      "chapter": 15,
+      "symbol": "`loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]`",
+      "say": "path constructor",
+      "gloss": "A constructor with dimensions and a boundary. Where a face of the boundary holds, it is that face's term."
+    },
+    "torus": {
+      "chapter": 15,
+      "symbol": "`T²`",
+      "say": "torus",
+      "gloss": "A square whose opposite sides are glued: a point, two loops, and a square constructor between them."
+    },
+    "truncation": {
+      "chapter": 15,
+      "symbol": "`Trunc A`",
+      "say": "truncation",
+      "gloss": "`A` with any two points joined by a path: only the fact that `A` has an element remains."
+    },
+    "plain": {
+      "chapter": 15,
+      "gate": false,
+      "gateNote": "Ordinary English, used in its everyday sense from chapter 1; chapter 15 defines plain declarations.",
+      "say": "plain",
+      "gloss": "A data declaration with no constructor that has a dimension and no sort with an index. `hcom` goes through its constructors."
+    },
+    "fhcom": {
+      "chapter": 15,
+      "symbol": "`hcom r s X [φ ↦ j. t] b`",
+      "say": "f h com",
+      "gloss": "A formal composition: an `hcom` at a data type that is not plain, which is a value of its own."
+    },
+    "tcoe": {
+      "chapter": 15,
+      "symbol": "`tcoe r s (z. X p̄) ⟨ē⟩ t`",
+      "say": "t coe",
+      "gloss": "Coercion along the parameters of a data type: the fields are moved and the constructor is built again."
+    },
+    "fcoe": {
+      "chapter": 15,
+      "symbol": "`fcoe r s (z. X p̄ ē) t`",
+      "say": "f coe",
+      "gloss": "A formal coercion from one index of a data type to another. It computes only when its ends are the same."
     }
   }
 }

@@ -14,11 +14,12 @@ before you run it, to break the checker and watch what gets through,
 and to fill in small gaps. Nothing is sent anywhere, and there is
 nothing to install.
 
-Chapters 1 to 13, 16 and 17 are ready. Chapters 1 to 10 build a
+Chapters 1 to 13 and 15 to 17 are ready. Chapters 1 to 10 build a
 kernel for ordinary type theory, from three kinds of node to a
 verified program. Chapters 11 to 13 add the interval, paths, `coe` and
-`hcom`. Chapter 16 breaks the kernel on purpose, and chapter 17 is a
-map of what AnTT adds. The chapters on univalence, higher inductive
-types and a run against AnTT's own test files are being written.
+`hcom`. Chapter 15 runs higher inductive types on AnTT's kernel
+written in TypeScript. Chapter 16 breaks the kernel on purpose, and
+chapter 17 is a map of what AnTT adds. The chapters on univalence and
+a run against AnTT's own test files are being written.
 Start with [Chapter 1](ch01.md), and keep the
 [notation card](NOTATION.md) open while you read.
