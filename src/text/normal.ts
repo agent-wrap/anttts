@@ -23,8 +23,8 @@ import { defValue, evaluate, extend, extFaces, extFamily, inst, whnf } from "../
 import type { Globals } from "../kernel/globals.ts";
 import type { Kernel } from "../kernel/kernel.ts";
 import { levelParam, type Level } from "../kernel/level.ts";
-import { subterms, type Face, type Term, type TubeTerm } from "../kernel/term.ts";
-import { INTERVAL, PRF, variable, type Frame, type KanHead, type Val } from "../kernel/value.ts";
+import { subterms, type BoxSide, type Face, type Term, type TubeTerm } from "../kernel/term.ts";
+import { INTERVAL, PRF, variable, type Frame, type KanHead, type Tube, type Val } from "../kernel/value.ts";
 import { isForbidden, isIdentChar, isKeyword } from "./lexer.ts";
 
 /** The type a read-back gives a variable whose type it does not know. */
@@ -184,7 +184,51 @@ export function readBack(g: Globals, depth: number, v: Val, ty: Val | null = nul
     }
     case "InS":
       return { tag: "InS", term: readBack(g, depth, w.term) };
+    case "VTy":
+      return { tag: "V", r: readDim(g, depth, w.r), ...readVParts(g, depth, w.r, w.a, w.b, w.e) };
+    case "VIn": {
+      const parts = readVParts(g, depth, w.r, w.a, w.b, w.e);
+      const u = underClauses(g, depth, atZero(w.r), () => readBack(g, depth, w.u()));
+      return { tag: "VIn", r: readDim(g, depth, w.r), ...parts, u, v: readBack(g, depth, w.v, w.b) };
+    }
+    case "Box": {
+      const z = variable(depth, INTERVAL);
+      const sides: BoxSide[] = [];
+      for (const x of w.sides) {
+        for (const cl of clauses(g, g.branch, x.cof)) {
+          const [tube, side] = g.withBranch(cl.branch, () => [readBack(g, depth + 1, x.tube(z)), readBack(g, depth, x.side())] as const);
+          sides.push({ cof: conjunction(g, depth, cl.atoms), name: x.name, tube, side });
+        }
+      }
+      const r = readDim(g, depth, w.r);
+      const s = readDim(g, depth, w.s);
+      return { tag: "Box", r, s, type: readBack(g, depth, w.type), sides, cap: readBack(g, depth, w.cap, w.type) };
+    }
   }
+}
+
+const atZero = (r: Val): Val => ({ tag: "CofEq", left: r, right: { tag: "I0" } });
+
+/** A, B and e of a V type: A and e are read where r = 0. */
+function readVParts(g: Globals, depth: number, r: Val, a: () => Val, b: Val, e: () => Val): { a: Term; b: Term; e: Term } {
+  return {
+    a: underClauses(g, depth, atZero(r), () => readBack(g, depth, a())),
+    b: readBack(g, depth, b),
+    e: underClauses(g, depth, atZero(r), () => readBack(g, depth, e())),
+  };
+}
+
+/** The tubes of an hcom or a cap: each read under one more dimension, once per clause of its face. */
+function readTubes(g: Globals, depth: number, tubes: readonly Tube[], type: Val | null): TubeTerm[] {
+  const z = variable(depth, INTERVAL);
+  const out: TubeTerm[] = [];
+  for (const u of tubes) {
+    for (const cl of clauses(g, g.branch, u.cof)) {
+      const body = g.withBranch(cl.branch, () => readBack(g, depth + 1, u.body(z), type));
+      out.push({ cof: conjunction(g, depth, cl.atoms), name: u.name, body });
+    }
+  }
+  return out;
 }
 
 /** A Kan operation that does not compute: its line is read under one more dimension, each tube once per clause of its face. */
@@ -207,13 +251,7 @@ function readKan(g: Globals, depth: number, h: KanHead): Term {
         arg: readBack(g, depth, h.arg),
       };
     case "HCom": {
-      const tubes: TubeTerm[] = [];
-      for (const u of h.tubes) {
-        for (const cl of clauses(g, g.branch, u.cof)) {
-          const body = g.withBranch(cl.branch, () => readBack(g, depth + 1, u.body(z), h.type));
-          tubes.push({ cof: conjunction(g, depth, cl.atoms), name: u.name, body });
-        }
-      }
+      const tubes = readTubes(g, depth, h.tubes, h.type);
       return { tag: "HCom", r, s, type: readBack(g, depth, h.type), tubes, cap: readBack(g, depth, h.cap, h.type) };
     }
   }
@@ -251,6 +289,15 @@ function readNeutral(g: Globals, depth: number, w: Val & { tag: "Neu" }): Term {
       case "OutS":
         t = { tag: "OutS", term: t };
         break;
+      case "VProj":
+        t = { tag: "VProj", r: readDim(g, depth, f.r), ...readVParts(g, depth, f.r, f.a, f.b, f.e), arg: t };
+        break;
+      case "Cap": {
+        const r = readDim(g, depth, f.r);
+        const s = readDim(g, depth, f.s);
+        t = { tag: "Cap", r, s, type: readBack(g, depth, f.type), tubes: readTubes(g, depth, f.tubes, null), arg: t };
+        break;
+      }
     }
   }
   return t;
@@ -546,6 +593,11 @@ class Printer {
       case "FCoe":
       case "TCoe":
       case "HCom":
+      case "V":
+      case "VIn":
+      case "VProj":
+      case "Box":
+      case "Cap":
         return Prec.App;
       case "CofOr":
         return Prec.Or;
@@ -776,6 +828,20 @@ class Printer {
       case "HCom": {
         const tubes = t.tubes.map((u) => `${go(u.cof, Prec.Binder)} ↦ ${this.bound(names, floor, u.name, u.body)}`);
         return `hcom ${go(t.r, Prec.Proj)} ${go(t.s, Prec.Proj)} ${go(t.type, Prec.Proj)} [${tubes.join(" | ")}] ${go(t.cap, Prec.Proj)}`;
+      }
+      case "V":
+        return ["V", ...[t.r, t.a, t.b, t.e].map((u) => go(u, Prec.Proj))].join(" ");
+      case "VIn":
+        return ["vin", ...[t.r, t.a, t.b, t.e, t.u, t.v].map((u) => go(u, Prec.Proj))].join(" ");
+      case "VProj":
+        return ["vproj", ...[t.r, t.a, t.b, t.e, t.arg].map((u) => go(u, Prec.Proj))].join(" ");
+      case "Box": {
+        const sides = t.sides.map((x) => `${go(x.cof, Prec.Binder)} ↦ (${this.bound(names, floor, x.name, x.tube)}) ${go(x.side, Prec.Proj)}`);
+        return `box ${go(t.r, Prec.Proj)} ${go(t.s, Prec.Proj)} ${go(t.type, Prec.Proj)} [${sides.join(" | ")}] ${go(t.cap, Prec.Proj)}`;
+      }
+      case "Cap": {
+        const tubes = t.tubes.map((u) => `${go(u.cof, Prec.Binder)} ↦ ${this.bound(names, floor, u.name, u.body)}`);
+        return `cap ${go(t.r, Prec.Proj)} ${go(t.s, Prec.Proj)} ${go(t.type, Prec.Proj)} [${tubes.join(" | ")}] ${go(t.arg, Prec.Proj)}`;
       }
     }
   }

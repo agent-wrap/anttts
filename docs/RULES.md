@@ -29,9 +29,10 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 
 | rule | TypeScript |
 |---|---|
-| <a id="names"></a>Names (`signatures.md`, "Names"): a definition, a record and a sort take a name that nothing else has; a constructor takes a name that no definition, record or sort has, and that no other name of its own declaration has (constructors of different declarations may share one). The names of the kernel's own definitions are taken from the start | kernel.ts `addData`, `fresh`; globals.ts `taken`, `takenByItem`, `KERNEL_NAMES` |
+| <a id="names"></a>Names (`signatures.md`, "Names"): a definition, a record and a sort take a name that nothing else has; a constructor takes a name that no definition, record or sort has, and that no other name of its own declaration has (constructors of different declarations may share one). The names of the kernel's own definitions are taken from the start | kernel.ts `addData`, `fresh`; globals.ts `taken`, `takenByItem`, `KERNEL_NAMES`; prelude.ts `installPrelude` |
 | <a id="scope"></a>Scope: every variable index, definition, sort, record and level parameter in a term refers to something that exists, and every level argument list has the right length | walk.ts `walk`, `walkLevel` |
 | <a id="steps"></a>A limit on work: one door takes at most `stepLimit` steps; past it, the verdict is `ResourceLimit`, neither yes nor no | globals.ts `tick`; kernel.ts `door` |
+| <a id="on-the-face"></a>Agreement premises (`cubical.md`, "Agreement premises"): what a premise reads under a face is made on that face, the term and the type both, because a value made off the face is computed where it was made. And `e @ r̄` on a definition takes the boundary from the definition's type where a face holds, without an unfold | check.ts `tubesAt`, `inferExt`, `checkExtLam`, `sortOf`, `check`, the arm at InS; eval.ts `extApp`, with `gluedType` |
 | <a id="positivity"></a>Strict positivity (`signatures.md` R1): the kernel's form of a data declaration cannot express a negative occurrence, because a recursive field gives only its domains and its indices. The reader, which is not trusted, finds the shape in the text (`NotStrictlyPositive`) | globals.ts `FieldDecl` |
 ## Sections 2 to 7, 9 and 10, and Δ1, Δ2, Δ5 to Δ7
 
@@ -116,20 +117,20 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="p4-eta"></a>P4.η | theory.md §8 | conv.ts `convStep`, the arm at ExtTy | conv.rs `eta`, the arm at an extension type |
 | <a id="p4-q"></a>P4.q | theory.md §8 | conv.ts `convTy`, the arm at ExtTy, with `extCover` | conv.rs `heads`, the arm at two extension types, with `cover` |
 | <a id="p5"></a>P5 | theory.md §8 | see T4.1, T4.2 | see T4.1, T4.2 |
-| <a id="p6-f"></a>P6.f | theory.md §8 | stage 5, not yet written | check.rs `v_formation`; two V types: conv.rs `v_types` |
-| <a id="p6-1"></a>P6.1, <a id="p6-2"></a>P6.2 | theory.md §8 | stage 5, not yet written | cube.rs `v_type`; before the parts are made, `eval_cube` |
-| <a id="p6-i"></a>P6.i | theory.md §8 | stage 5, not yet written | check.rs `check_cube`, the arm at `vin` |
-| <a id="p6-3"></a>P6.3, <a id="p6-4"></a>P6.4 | theory.md §8 | stage 5, not yet written | cube.rs `vin`; before the parts are made, `eval_cube` |
-| <a id="p6-e"></a>P6.e | theory.md §8 | stage 5, not yet written | check.rs `infer_cube`, the arm at `vproj` |
-| <a id="p6-5"></a>P6.5, <a id="p6-6"></a>P6.6, <a id="p6-beta"></a>P6.β | theory.md §8 | stage 5, not yet written | cube.rs `vproj`, `equiv_app`; before the parts are made, `eval_cube` |
-| <a id="p6-eta"></a>P6.η | theory.md §8 | stage 5, not yet written | conv.rs `eta`, the arm at a V type |
-| <a id="p7-f"></a>P7.f | theory.md §8 | stage 5, not yet written | written: see H1; carried: check.rs `composite`; two composites: conv.rs `composites` |
-| <a id="p7-1"></a>P7.1, <a id="p7-2"></a>P7.2 | theory.md §8 | stage 5, not yet written | see H5.2, H5.3 |
-| <a id="p7-i"></a>P7.i | theory.md §8 | stage 5, not yet written | check.rs `check_cube`, the arm at `box` |
-| <a id="p7-3"></a>P7.3, <a id="p7-4"></a>P7.4 | theory.md §8 | stage 5, not yet written | cube.rs `mk_box`; before the parts are made, `eval_cube` |
-| <a id="p7-e"></a>P7.e | theory.md §8 | stage 5, not yet written | check.rs `infer_cube`, the arm at `cap` |
-| <a id="p7-5"></a>P7.5, <a id="p7-6"></a>P7.6, <a id="p7-beta"></a>P7.β | theory.md §8 | stage 5, not yet written | cube.rs `cap`; before the parts are made, `eval_cube` |
-| <a id="p7-eta"></a>P7.η | theory.md §8 | stage 5, not yet written | conv.rs `eta`, the arm at a composite type |
+| <a id="p6-f"></a>P6.f | theory.md §8 | check.ts `vFormation`, used by the arm at V of `infer`; two V types: conv.ts `convTy`, the arm at VTy | check.rs `v_formation`; two V types: conv.rs `v_types` |
+| <a id="p6-1"></a>P6.1, <a id="p6-2"></a>P6.2 | theory.md §8 | eval.ts `vType`; where r becomes an end later: `refire` | cube.rs `v_type`; before the parts are made, `eval_cube` |
+| <a id="p6-i"></a>P6.i | theory.md §8 | check.ts `checkVIn`, with `carries` | check.rs `check_cube`, the arm at `vin` |
+| <a id="p6-3"></a>P6.3, <a id="p6-4"></a>P6.4 | theory.md §8 | eval.ts `vin`; where r becomes an end later: `refire` | cube.rs `vin`; before the parts are made, `eval_cube` |
+| <a id="p6-e"></a>P6.e | theory.md §8 | check.ts `infer`, the arm at VProj, with `vFormation` | check.rs `infer_cube`, the arm at `vproj` |
+| <a id="p6-5"></a>P6.5, <a id="p6-6"></a>P6.6, <a id="p6-beta"></a>P6.β | theory.md §8 | eval.ts `vproj`, `equivApp`; on a stuck value, later: `frameFires` | cube.rs `vproj`, `equiv_app`; before the parts are made, `eval_cube` |
+| <a id="p6-eta"></a>P6.η | theory.md §8 | conv.ts `convStep`, the arm at VTy | conv.rs `eta`, the arm at a V type |
+| <a id="p7-f"></a>P7.f | theory.md §8 | written: see H1; carried: check.ts `composite`; two composites: conv.ts `sameHead`, the arm at HCom | written: see H1; carried: check.rs `composite`; two composites: conv.rs `composites` |
+| <a id="p7-1"></a>P7.1, <a id="p7-2"></a>P7.2 | theory.md §8 | see H5.2, H5.3 | see H5.2, H5.3 |
+| <a id="p7-i"></a>P7.i | theory.md §8 | check.ts `checkBox`, with `carries` | check.rs `check_cube`, the arm at `box` |
+| <a id="p7-3"></a>P7.3, <a id="p7-4"></a>P7.4 | theory.md §8 | eval.ts `box`; where it computes later: `refire` | cube.rs `mk_box`; before the parts are made, `eval_cube` |
+| <a id="p7-e"></a>P7.e | theory.md §8 | check.ts `infer`, the arm at Cap, with `composite` | check.rs `infer_cube`, the arm at `cap` |
+| <a id="p7-5"></a>P7.5, <a id="p7-6"></a>P7.6, <a id="p7-beta"></a>P7.β | theory.md §8 | eval.ts `capOf`; on a stuck value, later: `frameFires` | cube.rs `cap`; before the parts are made, `eval_cube` |
+| <a id="p7-eta"></a>P7.η | theory.md §8 | conv.ts `convStep`, the arm at Neu, with universe.ts `compositeHead` | conv.rs `eta`, the arm at a composite type |
 | <a id="hpi-1"></a>HΠ.1 | theory.md §8 (the Kan equations) | kan.ts `coePi` | kan.rs `CoePi`, `CoeArrow`, chosen by `compute_coe` |
 | <a id="hpi-2"></a>HΠ.2 | theory.md §8 (the Kan equations) | kan.ts `hcomStep`, the arm at a Π | kan.rs `HComPi`, chosen by `compute_hcom` |
 | <a id="hr-1"></a>HR.1, <a id="m4"></a>M4 | theory.md §8 (the Kan equations) | kan.ts `coeRecord`, with `mcoe` | kan.rs `compute_coe`, the arm at a record type, with `moved_entry`, `push_moved` |
@@ -137,15 +138,15 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="he-1a"></a>HE.1a, <a id="he-1b"></a>HE.1b | theory.md §8 (the Kan equations) | kan.ts `coeExt`, with `cube` | kan.rs `CoeExt`, `CoeExtFree` |
 | <a id="he-2"></a>HE.2 | theory.md §8 (the Kan equations) | kan.ts `hcomStep`, the arm at an extension type | kan.rs `HComExt` |
 | <a id="ht-1"></a>HT.1 | theory.md §8 (the Kan equations) | kan.ts `coeStep`, the arm at a universe | kan.rs `compute_coe`, its first arm; cube.rs `coe` |
-| <a id="ht-2"></a>HT.2 | theory.md §8 (the Kan equations) | stage 5, not yet written: `hcom` at a universe stays neutral | kan.rs `compute_hcom`, at its head |
+| <a id="ht-2"></a>HT.2 | theory.md §8 (the Kan equations) | kan.ts `hcomStep`: no arm computes at a universe, so the composite stays neutral; universe.ts `compositeHead` | kan.rs `compute_hcom`, at its head |
 | <a id="m1"></a>M1 | theory-data.md §14 | check.ts `checkTele`, and the arm at RecTy of `infer` | check.rs `telescope`, and the loop at a record type in `infer_other` |
 | <a id="m2"></a>M2 | theory-data.md §14 | check.ts `checkAgainstTele`, `checkRecord` | check.rs `tuple`; conv.rs `conv_tele`, `entries_equal` |
 | <a id="m3"></a>M3 | theory-data.md §14 | no code: notation | none: notation |
-| <a id="eq1"></a>EQ1, <a id="eq2"></a>EQ2, <a id="eq3"></a>EQ3 | theory-universe.md §15 | stage 5, not yet written | text.rs `BUILT_IN`; kan.rs `equiv_type`; the fiber again in `CoeVAlong` |
-| <a id="hv1"></a>HV1 | theory-universe.md §15 | stage 5, not yet written | kan.rs `HComV` |
-| <a id="hv2"></a>HV2, <a id="hv3"></a>HV3, <a id="15-4"></a>15.4 | theory-universe.md §15 | stage 5, not yet written | kan.rs `CoeVAcross`; `CoeVAlong`, `CoeVToOne`; chosen by `compute_coe`, the arm at a V type |
-| <a id="hu1"></a>HU1 | theory-universe.md §16 | stage 5, not yet written | kan.rs `HComComposite` |
-| <a id="hu2"></a>HU2, <a id="16-2"></a>16.2, <a id="16-3"></a>16.3 | theory-universe.md §16 | stage 5, not yet written | kan.rs `CoeComposite`, with its arguments from `compute_coe`, the arm at a composite type; cof.rs `for_all` |
+| <a id="eq1"></a>EQ1, <a id="eq2"></a>EQ2, <a id="eq3"></a>EQ3 | theory-universe.md §15 | prelude.ts `PRELUDE`, `installPrelude`; the fiber again in universe.ts `coeV` | text.rs `BUILT_IN`; kan.rs `equiv_type`; the fiber again in `CoeVAlong` |
+| <a id="hv1"></a>HV1 | theory-universe.md §15 | universe.ts `hcomV`, chosen by kan.ts `hcomStep`, the arm at VTy | kan.rs `HComV` |
+| <a id="hv2"></a>HV2, <a id="hv3"></a>HV3, <a id="15-4"></a>15.4 | theory-universe.md §15 | universe.ts `coeV`, with `unwrapPath`, `vAt`; chosen by kan.ts `coeStep`, the arm at VTy | kan.rs `CoeVAcross`; `CoeVAlong`, `CoeVToOne`; chosen by `compute_coe`, the arm at a V type |
+| <a id="hu1"></a>HU1 | theory-universe.md §16 | universe.ts `hcomComposite`, chosen by kan.ts `hcomStep`, the arm at Neu | kan.rs `HComComposite` |
+| <a id="hu2"></a>HU2, <a id="16-2"></a>16.2, <a id="16-3"></a>16.3 | theory-universe.md §16 | universe.ts `coeComposite`, `forAll`, `compositeAt`; chosen by kan.ts `coeStep`, the arm at Neu | kan.rs `CoeComposite`, with its arguments from `compute_coe`, the arm at a composite type; cof.rs `for_all` |
 
 ## Sections 17 to 21, and Δ3, Δ4
 

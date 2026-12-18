@@ -312,5 +312,40 @@ function walkAt(g: Globals, t: Term, scope: Scope, levelParams: number, place: P
         go(u.body, under(scope, "dim"), "t");
       }
       return go(t.cap, scope, "t");
+    case "V":
+    case "VIn":
+    case "VProj":
+      asTerm(t.tag === "V" ? "a V type" : t.tag === "VIn" ? "a vin" : "a vproj");
+      go(t.r, scope, "r");
+      go(t.a, scope, "t");
+      go(t.b, scope, "t");
+      go(t.e, scope, "t");
+      if (t.tag === "VIn") {
+        go(t.u, scope, "t");
+        go(t.v, scope, "t");
+      }
+      if (t.tag === "VProj") go(t.arg, scope, "t");
+      return;
+    case "Box":
+      asTerm("a box");
+      go(t.r, scope, "r");
+      go(t.s, scope, "r");
+      go(t.type, scope, "t");
+      for (const x of t.sides) {
+        go(x.cof, scope, "φ");
+        go(x.tube, under(scope, "dim"), "t");
+        go(x.side, scope, "t");
+      }
+      return go(t.cap, scope, "t");
+    case "Cap":
+      asTerm("a cap");
+      go(t.r, scope, "r");
+      go(t.s, scope, "r");
+      go(t.type, scope, "t");
+      for (const u of t.tubes) {
+        go(u.cof, scope, "φ");
+        go(u.body, under(scope, "dim"), "t");
+      }
+      return go(t.arg, scope, "t");
   }
 }

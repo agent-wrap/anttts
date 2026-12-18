@@ -28,6 +28,7 @@ import { conFieldType, conIndices } from "./data.ts";
 import { dataType } from "./eval.ts";
 import { Globals, type ConDecl, type DataItem, type FieldDecl, type SortDecl, type Tele } from "./globals.ts";
 import { INTERVAL } from "./value.ts";
+import { installPrelude } from "./prelude.ts";
 import { walk, walkLevel } from "./walk.ts";
 import type { Term } from "./term.ts";
 
@@ -91,6 +92,7 @@ export class Kernel {
 
   constructor(options: KernelOptions = {}) {
     this.globals = new Globals(options.stepLimit ?? 50_000_000);
+    installPrelude(this.globals);
   }
 
   addDefinition(d: DefinitionDecl): Verdict {

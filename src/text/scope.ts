@@ -130,9 +130,9 @@ export class NameEnv {
     return this.globals.def(x) !== undefined || this.globals.symbol(x) !== undefined;
   }
 
-  /** The built-in `Prim.x` (none yet: the universe built-ins come with the cubical stages). */
-  lookupBuiltin(_x: string): boolean {
-    return false;
+  /** Whether `Prim.x` is a built-in: Fiber, IsContr and Equiv. */
+  lookupBuiltin(x: string): boolean {
+    return x === "Fiber" || x === "IsContr" || x === "Equiv";
   }
 
   lookupData(x: string): "sort" | "record" | undefined {
@@ -376,8 +376,41 @@ export class Scope {
         });
         return { tag: "HCom", r: s, s: t, type, tubes, cap: this.term(r.cap) };
       }
-      default:
-        return this.notYet(r.span, "this cubical form");
+      case "V":
+      case "VIn":
+      case "VProj": {
+        const p = r.parts.map((x) => this.term(x));
+        const [rr, a, b, e, x, y] = p;
+        const want = r.r === "V" ? 4 : r.r === "VIn" ? 6 : 5;
+        if (p.length !== want || rr === undefined || a === undefined || b === undefined || e === undefined) {
+          return this.notYet(r.span, `this ${r.r} with ${p.length} parts`);
+        }
+        if (r.r === "V") return { tag: "V", r: rr, a, b, e };
+        if (r.r === "VProj" && x !== undefined) return { tag: "VProj", r: rr, a, b, e, arg: x };
+        if (r.r === "VIn" && x !== undefined && y !== undefined) return { tag: "VIn", r: rr, a, b, e, u: x, v: y };
+        return this.notYet(r.span, `this ${r.r}`);
+      }
+      case "Box": {
+        const s = this.term(r.from);
+        const t = this.term(r.to);
+        const type = this.term(r.type);
+        const sides = r.sides.map((f) => {
+          const cof = this.term(f.cof);
+          const tube = this.under(f.body.name, () => this.term(f.body.tube));
+          return { cof, name: f.body.name, tube, side: this.term(f.body.side) };
+        });
+        return { tag: "Box", r: s, s: t, type, sides, cap: this.term(r.cap) };
+      }
+      case "Cap": {
+        const s = this.term(r.from);
+        const t = this.term(r.to);
+        const type = this.term(r.type);
+        const tubes = r.tubes.map((f) => {
+          const cof = this.term(f.cof);
+          return { cof, name: f.body.name, body: this.under(f.body.name, () => this.term(f.body.body)) };
+        });
+        return { tag: "Cap", r: s, s: t, type, tubes, arg: this.term(r.term) };
+      }
     }
   }
 

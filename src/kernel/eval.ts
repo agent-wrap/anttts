@@ -15,21 +15,25 @@ import { at, internal } from "./error.ts";
 import { holds } from "./cof.ts";
 import { levelInst, type Level } from "./level.ts";
 import type { ConDecl, Globals, DataItem, FieldDecl } from "./globals.ts";
-import { neutralType } from "./data.ts";
+import { frameType, neutralType } from "./data.ts";
 import { coe, elimFormal, fcoe, hcom, kanStep, tcoe } from "./kan.ts";
+import { dimEq } from "./conv.ts";
 import type { Face, Term } from "./term.ts";
 import {
   Lazy,
   TERM,
   fn,
   isKanHead,
+  type BoxSideVal,
   type Clo,
   type ExtVal,
   type Frame,
+  type Later,
   type Line,
   type Scope,
   type SplitFace,
   type SubVal,
+  type Tube,
   type Val,
 } from "./value.ts";
 
@@ -140,6 +144,37 @@ export function evaluate(g: Globals, s: Scope, t: Term): Val {
       }));
       return hcom(g, evaluate(g, s, t.r), evaluate(g, s, t.s), evaluate(g, s, t.type), tubes, delay(g, s, t.cap));
     }
+    case "V":
+      return vType(g, evaluate(g, s, t.r), () => evaluate(g, s, t.a), delay(g, s, t.b), () => evaluate(g, s, t.e));
+    case "VIn":
+      return vin(
+        g,
+        evaluate(g, s, t.r),
+        () => evaluate(g, s, t.a),
+        delay(g, s, t.b),
+        () => evaluate(g, s, t.e),
+        () => evaluate(g, s, t.u),
+        delay(g, s, t.v),
+      );
+    case "VProj":
+      return vproj(g, evaluate(g, s, t.r), () => evaluate(g, s, t.a), delay(g, s, t.b), () => evaluate(g, s, t.e), evaluate(g, s, t.arg));
+    case "Box": {
+      const sides = t.sides.map((x) => ({
+        cof: evaluate(g, s, x.cof),
+        name: x.name,
+        tube: (z: Val) => evaluate(g, extend(s, z), x.tube),
+        side: () => evaluate(g, s, x.side),
+      }));
+      return box(g, evaluate(g, s, t.r), evaluate(g, s, t.s), delay(g, s, t.type), sides, delay(g, s, t.cap));
+    }
+    case "Cap": {
+      const tubes = t.tubes.map((u) => ({
+        cof: evaluate(g, s, u.cof),
+        name: u.name,
+        body: (y: Val) => evaluate(g, extend(s, y), u.body),
+      }));
+      return capOf(g, evaluate(g, s, t.r), evaluate(g, s, t.s), delay(g, s, t.type), tubes, evaluate(g, s, t.arg));
+    }
   }
 }
 
@@ -203,17 +238,29 @@ export function whnf(g: Globals, v: Val): Val {
 export function refire(g: Globals, w: Val): Val | null {
   if (w.tag === "Split") return pickFace(g, w.faces);
   if (w.tag === "Con" && w.path !== undefined) return pickFace(g, w.path.faces);
+  if (w.tag === "VTy" || w.tag === "VIn") {
+    if (g.openKan && w.tag === "VTy") return null;
+    if (dimEq(g, w.r, I0)) return w.tag === "VTy" ? w.a() : w.u();
+    if (dimEq(g, w.r, I1)) return w.tag === "VTy" ? w.b : w.v;
+    return null;
+  }
+  if (w.tag === "Box") {
+    const v = box(g, w.r, w.s, w.type, w.sides, w.cap);
+    return v === w || v.tag === "Box" ? null : v;
+  }
   if (w.tag !== "Neu") return null;
   if (isKanHead(w.head) && w.head.memo.branch !== g.branch) {
     const next = kanStep(g, w.head);
     if (next !== null) return w.spine.reduce((acc, fr) => elimFrame(g, acc, fr), next);
-    w.head.memo.branch = g.branch;
+    // a step refused only because the Kan types were kept open is tried again
+    if (!g.openKan) w.head.memo.branch = g.branch;
   }
   for (let k = 0; k < w.spine.length; k++) {
     const f = at(w.spine, k);
     let fired: Val | null = null;
     if (f.tag === "ExtApp" && f.ext !== null) fired = extBoundary(g, f.ext, f.dims);
     else if (f.tag === "OutS" && f.sub !== null && holds(g.branch, f.sub.cof)) fired = f.sub.bdry();
+    else if (frameFires(g, f)) fired = elimFrame(g, { tag: "Neu", head: w.head, spine: w.spine.slice(0, k) }, f);
     if (fired !== null) return w.spine.slice(k + 1).reduce((acc, fr) => elimFrame(g, acc, fr), fired);
   }
   return null;
@@ -266,6 +313,21 @@ function saturate(g: Globals, v: Val & { tag: "Former" }): Val {
   return v;
 }
 
+/** The type of a definition through the frames applied to it, or `null` when a frame does not fit it. */
+function gluedType(g: Globals, w: Val & { tag: "Glued" }): Val | null {
+  const d = g.def(w.name);
+  if (d === undefined) return null;
+  let ty = evaluate(g, { env: [], levels: w.levels }, d.type);
+  let cur = defValue(g, w.name, w.levels);
+  for (const f of w.spine) {
+    const next = frameType(g, ty, cur, f);
+    if (next === null) return null;
+    ty = next;
+    cur = elimFrame(g, cur, f);
+  }
+  return ty;
+}
+
 function onGlued(g: Globals, v: Val & { tag: "Glued" }, frame: Frame): Val {
   return {
     tag: "Glued",
@@ -288,6 +350,10 @@ export function elimFrame(g: Globals, v: Val, frame: Frame): Val {
       return extApp(g, v, frame.dims);
     case "OutS":
       return outS(g, v, frame.sub);
+    case "VProj":
+      return vproj(g, frame.r, frame.a, frame.b, frame.e, v);
+    case "Cap":
+      return capOf(g, frame.r, frame.s, frame.type, frame.tubes, v);
   }
 }
 
@@ -405,8 +471,18 @@ export function extApp(g: Globals, e: Val, dims: readonly Val[], known: ExtVal |
       const b = e2 === null ? null : extBoundary(g, e2, dims);
       return b ?? grow(w, { tag: "ExtApp", dims, ext: e2 });
     }
-    case "Glued":
-      return onGlued(g, w, { tag: "ExtApp", dims, ext: known });
+    case "Glued": {
+      // the boundary from the definition's type, so that the definition is not unfolded where a face holds;
+      // not while a V type or a composite is read for its parts, which the boundary would hide
+      let e2 = known;
+      if (e2 === null && !g.openKan) {
+        const ty = gluedType(g, w);
+        const ext = ty === null ? null : whnf(g, ty);
+        e2 = ext?.tag === "ExtTy" ? ext : null;
+      }
+      const b = e2 === null ? null : extBoundary(g, e2, dims);
+      return b ?? onGlued(g, w, { tag: "ExtApp", dims, ext: e2 });
+    }
     case "Split":
       return intoSplit(w, (x) => extApp(g, x, dims, known));
     default:
@@ -554,4 +630,91 @@ function hypothesis(
     return { tag: "Lam", name: dom.name, sort: TERM, body: fn((y) => go(k + 1, [...env, y], apply(g, fx, y))) };
   };
   return go(0, outer, x);
+}
+
+// ---------------------------------------------------------------- V types and composites (theory-universe.md)
+
+const I0: Val = { tag: "I0" };
+const I1: Val = { tag: "I1" };
+
+/** V r A B e: A where r = 0, B where r = 1, else the V type. */
+export function vType(g: Globals, r: Val, a: Later, b: Val, e: Later): Val {
+  if (!g.openKan && dimEq(g, r, I0)) return a();
+  if (!g.openKan && dimEq(g, r, I1)) return b;
+  return { tag: "VTy", r, a, b, e };
+}
+
+/** vin r u v (at V r A B e): u where r = 0, v where r = 1. */
+export function vin(g: Globals, r: Val, a: Later, b: Val, e: Later, u: Later, v: Val): Val {
+  if (dimEq(g, r, I0)) return u();
+  if (dimEq(g, r, I1)) return v;
+  return { tag: "VIn", r, a, b, e, u, v };
+}
+
+/** e.0 x: an equivalence's function applied (P6). */
+export function equivApp(g: Globals, e: Val, x: Val): Val {
+  return apply(g, proj(g, e, "0"), x);
+}
+
+/** vproj r A B e t (P6): t where r = 1, e.0 t where r = 0, v on vin u v, else stuck. */
+export function vproj(g: Globals, r: Val, a: Later, b: Val, e: Later, x: Val): Val {
+  g.tick();
+  if (dimEq(g, r, I1)) return x;
+  if (dimEq(g, r, I0)) return equivApp(g, e(), x);
+  const w = force(x);
+  // a vin or a box made in another branch may compute here
+  const again = w.tag === "Box" || w.tag === "VIn" ? refire(g, w) : null;
+  if (again !== null) return vproj(g, r, a, b, e, again);
+  const frame: Frame = { tag: "VProj", r, a, b, e };
+  switch (w.tag) {
+    case "VIn":
+      return w.v;
+    case "Neu":
+      return grow(w, frame);
+    case "Glued":
+      return onGlued(g, w, frame);
+    case "Split":
+      return intoSplit(w, (y) => vproj(g, r, a, b, e, y));
+    default:
+      return internal(`vproj of a ${w.tag}`);
+  }
+}
+
+/** box r s A [φ ↦ (z. B) u] a (P7): a where r = s, u where φ holds, else the box. */
+export function box(g: Globals, r: Val, s: Val, type: Val, sides: readonly BoxSideVal[], cap: Val): Val {
+  const same = dimEq(g, r, s);
+  for (const x of sides) if (holds(g.branch, x.cof)) return same ? cap : x.side();
+  if (same) return cap;
+  return { tag: "Box", r, s, type, sides, cap };
+}
+
+/** cap r s A [φ ↦ z. B] t (P7): t where r = s, coe s r (z. B) t where φ holds, the cap of a box, else stuck. */
+export function capOf(g: Globals, r: Val, s: Val, type: Val, tubes: readonly Tube[], x: Val): Val {
+  g.tick();
+  if (dimEq(g, r, s)) return x;
+  for (const t of tubes) if (holds(g.branch, t.cof)) return coe(g, s, r, { name: t.name, at: t.body }, x);
+  const w = force(x);
+  // a vin or a box made in another branch may compute here
+  const again = w.tag === "Box" || w.tag === "VIn" ? refire(g, w) : null;
+  if (again !== null) return capOf(g, r, s, type, tubes, again);
+  const frame: Frame = { tag: "Cap", r, s, type, tubes };
+  switch (w.tag) {
+    case "Box":
+      return w.cap;
+    case "Neu":
+      return grow(w, frame);
+    case "Glued":
+      return onGlued(g, w, frame);
+    case "Split":
+      return intoSplit(w, (y) => capOf(g, r, s, type, tubes, y));
+    default:
+      return internal(`cap of a ${w.tag}`);
+  }
+}
+
+/** Whether a VProj or Cap frame computes in the current branch. */
+function frameFires(g: Globals, f: Frame): boolean {
+  if (f.tag === "VProj") return dimEq(g, f.r, I0) || dimEq(g, f.r, I1);
+  if (f.tag === "Cap") return dimEq(g, f.r, f.s) || f.tubes.some((t) => holds(g.branch, t.cof));
+  return false;
 }

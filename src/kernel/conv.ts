@@ -26,8 +26,10 @@ import {
   inst,
   outS,
   pickFace,
+  capOf,
   proj,
   refire,
+  vproj,
   whnf,
 } from "./eval.ts";
 import {
@@ -42,6 +44,7 @@ import {
   recordFields,
   recordFormerType,
 } from "./data.ts";
+import { compositeHead } from "./universe.ts";
 import type { Globals } from "./globals.ts";
 import { INTERVAL, PRF, variable, type ExtVal, type Frame, type Head, type Line, type Tube, type Val } from "./value.ts";
 
@@ -125,6 +128,20 @@ function convStep(g: Globals, depth: number, ty: Val, a: Val, b: Val): boolean |
       if (view !== null && isEmptyDecl(view.data)) return true;
       return convHead(g, depth, t, a, b);
     }
+    case "VTy": {
+      // η at a V type: equal projections to B, and equal at A where r = 0
+      const down = (v: Val): Val => vproj(g, t.r, t.a, t.b, t.e, v);
+      if (!conv(g, depth, t.b, down(a), down(b))) return false;
+      return underCof(g, { tag: "CofEq", left: t.r, right: { tag: "I0" } }, () => conv(g, depth, t, a, b));
+    }
+    case "Neu": {
+      // η at a composite: equal caps at A, and equal under each tube's face
+      const h = compositeHead(g, t);
+      if (h === null) return convHead(g, depth, t, a, b);
+      const cap = (v: Val): Val => capOf(g, h.r, h.s, h.cap, h.tubes, v);
+      if (!conv(g, depth, h.cap, cap(a), cap(b))) return false;
+      return h.tubes.every((tube) => underCof(g, tube.cof, () => conv(g, depth, t, a, b)));
+    }
     default:
       return convHead(g, depth, t, a, b);
   }
@@ -193,6 +210,18 @@ export function convTy(g: Globals, depth: number, a: Val, b: Val): boolean {
     }
     case "Neu":
       return y.tag === "Neu" && convNeutral(g, depth, x, y);
+    case "VTy":
+      return (
+        y.tag === "VTy" &&
+        dimEq(g, x.r, y.r) &&
+        convTy(g, depth, x.b, y.b) &&
+        underCof(g, { tag: "CofEq", left: x.r, right: { tag: "I0" } }, () => {
+          const a = x.a();
+          if (!convTy(g, depth, a, y.a())) return false;
+          const equiv = applyAll(g, defValue(g, "Prim.Equiv", [{ base: 0, terms: [] }]), [a, x.b]);
+          return conv(g, depth, equiv, x.e(), y.e());
+        })
+      );
     default:
       return false;
   }
@@ -294,7 +323,7 @@ function convHead(g: Globals, depth: number, ty: Val, a: Val, b: Val): boolean |
 
 /** Values that are types: in a universe they are compared as types. */
 function isType(v: Val): boolean {
-  return ["Former", "Pi", "RecTy", "Type", "ExtTy", "SubTy"].includes(v.tag);
+  return ["Former", "Pi", "RecTy", "Type", "ExtTy", "SubTy", "VTy"].includes(v.tag);
 }
 
 /** Whether two heads are equal: one variable, one constant, or one Kan operation at equal parts. */
@@ -391,6 +420,10 @@ function convFrame(g: Globals, depth: number, ty: Val, fa: Frame, fb: Frame): bo
       return fb.tag === "ExtApp" && fa.dims.length === fb.dims.length && fa.dims.every((r, k) => dimEq(g, r, at(fb.dims, k)));
     case "OutS":
       return fb.tag === "OutS";
+    case "VProj":
+      return fb.tag === "VProj" && dimEq(g, fa.r, fb.r);
+    case "Cap":
+      return fb.tag === "Cap" && dimEq(g, fa.r, fb.r) && dimEq(g, fa.s, fb.s);
   }
 }
 

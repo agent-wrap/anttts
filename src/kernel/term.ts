@@ -140,7 +140,26 @@ export type Term =
       readonly arg: Term;
     }
   /** hcom r s A [φ ↦ z. u | …] a: each tube's body stands under one dimension. */
-  | { readonly tag: "HCom"; readonly r: Term; readonly s: Term; readonly type: Term; readonly tubes: readonly TubeTerm[]; readonly cap: Term };
+  | { readonly tag: "HCom"; readonly r: Term; readonly s: Term; readonly type: Term; readonly tubes: readonly TubeTerm[]; readonly cap: Term }
+  // ---- the universe (theory-universe.md; P6, P7) ----
+  /** V r A B e: A and e are read only where r = 0. */
+  | { readonly tag: "V"; readonly r: Term; readonly a: Term; readonly b: Term; readonly e: Term }
+  /** vin r A B e u v: u is read only where r = 0. */
+  | { readonly tag: "VIn"; readonly r: Term; readonly a: Term; readonly b: Term; readonly e: Term; readonly u: Term; readonly v: Term }
+  /** vproj r A B e t. */
+  | { readonly tag: "VProj"; readonly r: Term; readonly a: Term; readonly b: Term; readonly e: Term; readonly arg: Term }
+  /** box r s A [φ ↦ (z. B) u | …] a: the tubes of the composite with a side each, and the cap. */
+  | { readonly tag: "Box"; readonly r: Term; readonly s: Term; readonly type: Term; readonly sides: readonly BoxSide[]; readonly cap: Term }
+  /** cap r s A [φ ↦ z. B | …] t. */
+  | { readonly tag: "Cap"; readonly r: Term; readonly s: Term; readonly type: Term; readonly tubes: readonly TubeTerm[]; readonly arg: Term };
+
+/** `φ ↦ (z. B) u`: a side of a box: the composite's tube, and the element under φ. */
+export interface BoxSide {
+  readonly cof: Term;
+  readonly name: string;
+  readonly tube: Term;
+  readonly side: Term;
+}
 
 /** `φ ↦ z. u`: a tube of a composition. */
 export interface TubeTerm {
@@ -236,6 +255,30 @@ export function mapSubterms(t: Term, f: (u: Term, under: number) => Term): Term 
         type: f(t.type, 0),
         tubes: t.tubes.map((u) => ({ cof: f(u.cof, 0), name: u.name, body: f(u.body, 1) })),
         cap: f(t.cap, 0),
+      };
+    case "V":
+      return { ...t, r: f(t.r, 0), a: f(t.a, 0), b: f(t.b, 0), e: f(t.e, 0) };
+    case "VIn":
+      return { ...t, r: f(t.r, 0), a: f(t.a, 0), b: f(t.b, 0), e: f(t.e, 0), u: f(t.u, 0), v: f(t.v, 0) };
+    case "VProj":
+      return { ...t, r: f(t.r, 0), a: f(t.a, 0), b: f(t.b, 0), e: f(t.e, 0), arg: f(t.arg, 0) };
+    case "Box":
+      return {
+        ...t,
+        r: f(t.r, 0),
+        s: f(t.s, 0),
+        type: f(t.type, 0),
+        sides: t.sides.map((x) => ({ cof: f(x.cof, 0), name: x.name, tube: f(x.tube, 1), side: f(x.side, 0) })),
+        cap: f(t.cap, 0),
+      };
+    case "Cap":
+      return {
+        ...t,
+        r: f(t.r, 0),
+        s: f(t.s, 0),
+        type: f(t.type, 0),
+        tubes: t.tubes.map((u) => ({ cof: f(u.cof, 0), name: u.name, body: f(u.body, 1) })),
+        arg: f(t.arg, 0),
       };
     case "Var":
     case "Type":

@@ -436,6 +436,10 @@ export function frameType(g: Globals, ty: Val, cur: Val, f: Frame): Val | null {
       const s = f.sub ?? whnf(g, ty);
       return s.tag === "SubTy" ? s.type : null;
     }
+    case "VProj":
+      return f.b;
+    case "Cap":
+      return f.type;
   }
 }
 

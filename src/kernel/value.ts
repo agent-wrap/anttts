@@ -91,7 +91,8 @@ export interface Tube {
  * unstable, so a stronger branch may let them compute).
  */
 export interface KanMemo {
-  branch: Branch;
+  /** `null` when the operation was made with the Kan types kept open, so it was not really tried. */
+  branch: Branch | null;
 }
 
 export type Head =
@@ -152,7 +153,11 @@ export type Frame =
    */
   | { readonly tag: "ExtApp"; readonly dims: readonly Val[]; readonly ext: ExtVal | null }
   /** `out_s`, with the subtype of what it is applied to when that was found. */
-  | { readonly tag: "OutS"; readonly sub: SubVal | null };
+  | { readonly tag: "OutS"; readonly sub: SubVal | null }
+  /** vproj r A B e on what is stuck: it computes where r is an end. */
+  | { readonly tag: "VProj"; readonly r: Val; readonly a: Later; readonly b: Val; readonly e: Later }
+  /** cap r s A [φ ↦ z. B] on what is stuck: it computes where r = s or a face holds. */
+  | { readonly tag: "Cap"; readonly r: Val; readonly s: Val; readonly type: Val; readonly tubes: readonly Tube[] };
 
 /** What sort of variable a λ binds. */
 export type LamSort =
@@ -251,7 +256,37 @@ export type Val =
   /** A [φ ↦ u]: u is computed only where φ holds. */
   | { readonly tag: "SubTy"; readonly type: Val; readonly cof: Val; readonly bdry: Later }
   /** in_s t. */
-  | { readonly tag: "InS"; readonly term: Val };
+  | { readonly tag: "InS"; readonly term: Val }
+  // ---- the universe (theory-universe.md) ----
+  /** V r A B e at a dimension r that is no end in the branch where it was made: A and e are computed only where r = 0. */
+  | { readonly tag: "VTy"; readonly r: Val; readonly a: Later; readonly b: Val; readonly e: Later }
+  /** vin r u v at the V type it carries (A, B, e); u is computed only where r = 0. */
+  | {
+      readonly tag: "VIn";
+      readonly r: Val;
+      readonly a: Later;
+      readonly b: Val;
+      readonly e: Later;
+      readonly u: Later;
+      readonly v: Val;
+    }
+  /** box r s A [φ ↦ (z. B) u] a, an element of the composite hcom r s (Type) [φ ↦ z. B] A. */
+  | {
+      readonly tag: "Box";
+      readonly r: Val;
+      readonly s: Val;
+      readonly type: Val;
+      readonly sides: readonly BoxSideVal[];
+      readonly cap: Val;
+    };
+
+/** A side of a box: the composite's tube, and the element under its face. */
+export interface BoxSideVal {
+  readonly cof: Val;
+  readonly name: string;
+  readonly tube: (z: Val) => Val;
+  readonly side: Later;
+}
 
 /**
  * What a path constructor's value keeps besides its fields: its level

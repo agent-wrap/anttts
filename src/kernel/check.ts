@@ -12,9 +12,9 @@
 
 import { at, fail, KernelError } from "./error.ts";
 import { Branch, clauses, cofEquiv, holds } from "./cof.ts";
-import { levelConst, levelFitsIn, levelMax, levelSucc, type Level } from "./level.ts";
-import { delay, evaluate, extFaces, extFamily, inst, proj, whnf } from "./eval.ts";
-import { conv, convTy } from "./conv.ts";
+import { LEVEL_INPUT_MAX, levelConst, levelFitsIn, levelMax, levelSucc, type Level } from "./level.ts";
+import { applyAll, defValue, delay, equivApp, evaluate, extFaces, extFamily, inst, proj, whnf } from "./eval.ts";
+import { conv, convTy, dimEq } from "./conv.ts";
 import {
   conFieldType,
   conIndices,
@@ -26,9 +26,13 @@ import {
   recordFormerType,
 } from "./data.ts";
 import type { Globals, Tele } from "./globals.ts";
-import { landType } from "./kan.ts";
+import { coe, hcom, landType } from "./kan.ts";
+import { compositeHead } from "./universe.ts";
 import type { Face, Term } from "./term.ts";
 import { INTERVAL, PRF, variable, type Line, type Scope, type Val } from "./value.ts";
+
+const I0: Val = { tag: "I0" };
+const I1: Val = { tag: "I1" };
 
 export interface Ctx {
   /** How many variables are in scope; a new variable gets this de Bruijn level. */
@@ -91,8 +95,8 @@ export function sortOf(g: Globals, c: Ctx, t: Term): Sort {
     case "SubTy": {
       sortOf(g, c, t.type);
       checkCof(g, c, t.cof);
-      const a = evalIn(g, c, t.type);
-      under(g, evalIn(g, c, t.cof), () => check(g, c, t.term, a));
+      // the base is made on the face, where the partial element is checked (cubical.md "Agreement premises")
+      under(g, evalIn(g, c, t.cof), () => check(g, c, t.term, evalIn(g, c, t.type)));
       return PRE;
     }
     case "Sys":
@@ -247,13 +251,16 @@ export function check(g: Globals, c: Ctx, t: Term, ty: Val): void {
     }
     case "ExtLam":
       return checkExtLam(g, c, t, ty);
+    case "VIn":
+      return checkVIn(g, c, t, ty);
+    case "Box":
+      return checkBox(g, c, t, ty);
     case "InS": {
       const s = whnf(g, ty);
       if (s.tag !== "SubTy") return fail("TypeMismatch", "in_s is checked against a type that is not a subtype");
       check(g, c, t.term, s.type);
-      const a = evalIn(g, c, t.term);
       return under(g, s.cof, () => {
-        if (!conv(g, c.depth, s.type, a, s.bdry())) fail("BoundaryMismatch", "the element does not equal the subtype's boundary under its face");
+        if (!conv(g, c.depth, s.type, evalIn(g, c, t.term), s.bdry())) fail("BoundaryMismatch", "the element does not equal the subtype's boundary under its face");
       });
     }
     default: {
@@ -296,12 +303,12 @@ function checkExtLam(g: Globals, c: Ctx, t: Term & { tag: "ExtLam" }, ty: Val): 
     dims.push(x);
     body = body.body;
   }
-  const family = extFamily(g, e, dims);
-  check(g, inner, body, family);
-  const v = evalIn(g, inner, body);
+  check(g, inner, body, extFamily(g, e, dims));
   for (const f of extFaces(g, e, dims)) {
     under(g, f.cof, () => {
-      if (!conv(g, inner.depth, family, v, f.body())) fail("BoundaryMismatch", "the abstraction does not equal the extension type's face where it holds");
+      if (!conv(g, inner.depth, extFamily(g, e, dims), evalIn(g, inner, body), f.body())) {
+        fail("BoundaryMismatch", "the abstraction does not equal the extension type's face where it holds");
+      }
     });
   }
 }
@@ -403,10 +410,11 @@ function inferExt(g: Globals, c: Ctx, t: Term & { tag: "Ext" }): Val {
       fail("ExtBoundaryScope", "a face of an extension type that can never hold");
     }
   }
-  const family = evalIn(g, inner, t.family);
+  // the family is made on each face, where the components are checked (cubical.md "Agreement premises")
+  const family = (): Val => evalIn(g, inner, t.family);
   const cofs = t.faces.map((f) => evalIn(g, inner, f.cof));
-  t.faces.forEach((f, k) => under(g, at(cofs, k), () => check(g, inner, f.body, family)));
-  agreement(g, inner, t.faces, cofs, (a, b) => conv(g, inner.depth, family, a, b));
+  t.faces.forEach((f, k) => under(g, at(cofs, k), () => check(g, inner, f.body, family())));
+  agreement(g, inner, t.faces, cofs, (a, b) => conv(g, inner.depth, family(), a, b));
   return { tag: "Type", level };
 }
 
@@ -499,31 +507,144 @@ function inferHCom(g: Globals, c: Ctx, t: Term & { tag: "HCom" }): Val {
   kanOperand(g, c, t.type);
   const a = evalIn(g, c, t.type);
   check(g, c, t.cap, a);
-  const r = evalIn(g, c, t.r);
-  const cofs = t.tubes.map((u) => {
+  tubesAt(g, c, evalIn(g, c, t.r), a, t.tubes.map((u) => ({ cof: u.cof, body: u.body })), () => evalIn(g, c, t.cap), "the hcom");
+  return a;
+}
+
+/** Each tube at `ty` under its face (a line in one more dimension) and equal to the cap at r; tubes agreeing where two faces hold. */
+function tubesAt(g: Globals, c: Ctx, r: Val, ty: Val, tubes: readonly Face[], cap: () => Val, what: string): void {
+  const cofs = tubes.map((u) => {
     checkCof(g, c, u.cof);
     return evalIn(g, c, u.cof);
   });
-  t.tubes.forEach((u, k) => {
+  tubes.forEach((u, k) => {
     under(g, at(cofs, k), () => {
-      check(g, bind(c, INTERVAL)[0], u.body, a);
-      if (!conv(g, c.depth, a, lineAt(g, c, u.body, r), evalIn(g, c, t.cap))) {
-        fail("BoundaryMismatch", "a tube of the hcom does not equal its cap at the start");
+      check(g, bind(c, INTERVAL)[0], u.body, ty);
+      if (!conv(g, c.depth, ty, lineAt(g, c, u.body, r), cap())) {
+        fail("BoundaryMismatch", `a tube of ${what} does not equal its cap at the start`);
       }
     });
   });
-  t.tubes.forEach((u, k) => {
+  tubes.forEach((u, k) => {
     for (let l = 0; l < k; l++) {
-      const other = at(t.tubes, l);
+      const other = at(tubes, l);
       under(g, { tag: "CofAnd", left: at(cofs, l), right: at(cofs, k) }, () => {
         const [inner, y] = bind(c, INTERVAL);
-        if (!conv(g, inner.depth, a, lineAt(g, c, other.body, y), lineAt(g, c, u.body, y))) {
-          fail("BoundaryMismatch", "two tubes of the hcom disagree where both faces hold");
+        if (!conv(g, inner.depth, ty, lineAt(g, c, other.body, y), lineAt(g, c, u.body, y))) {
+          fail("BoundaryMismatch", `two tubes of ${what} disagree where both faces hold`);
         }
       });
     }
   });
-  return a;
+}
+
+// ---------------------------------------------------------------- the universe (theory-universe.md)
+
+/** `t` is a Kan type (not a pretype); its level. */
+function kanType(g: Globals, c: Ctx, t: Term): Level {
+  const s = sortOf(g, c, t);
+  return s.tag === "Kan" ? s.level : fail("ExpectedType", "a pretype stands where a Kan type is wanted");
+}
+
+const atZero = (r: Val): Val => ({ tag: "CofEq", left: r, right: I0 });
+
+type VParts = { readonly r: Term; readonly a: Term; readonly b: Term; readonly e: Term };
+
+/** V r A B e is a type (P6): B Kan at ℓ and, under r = 0, A : Type ℓ and e : Equiv A B. Its level and the V type. */
+function vFormation(g: Globals, c: Ctx, t: VParts): [Level, Val] {
+  checkDim(g, c, t.r);
+  const level = kanType(g, c, t.b);
+  under(g, atZero(evalIn(g, c, t.r)), () => {
+    check(g, c, t.a, { tag: "Type", level });
+    const equiv = applyAll(g, defValue(g, "Prim.Equiv", [level]), [evalIn(g, c, t.a), evalIn(g, c, t.b)]);
+    check(g, c, t.e, equiv);
+  });
+  return [level, evalIn(g, c, { tag: "V", r: t.r, a: t.a, b: t.b, e: t.e })];
+}
+
+/**
+ * The composite hcom r s (Type ℓ) [φ ↦ z. B] A is a type (P7): A Kan at a
+ * level that can be written, each tube a line of types at that level equal
+ * to A at r. The composite (or what it computes to).
+ */
+function composite(g: Globals, c: Ctx, rT: Term, sT: Term, aT: Term, tubes: readonly Face[]): Val {
+  checkDim(g, c, rT);
+  checkDim(g, c, sT);
+  const level = kanType(g, c, aT);
+  if (level.base > LEVEL_INPUT_MAX) fail("LevelTooLarge", `a composite at a level above ${LEVEL_INPUT_MAX}`);
+  const universe: Val = { tag: "Type", level };
+  const r = evalIn(g, c, rT);
+  tubesAt(g, c, r, universe, tubes, () => evalIn(g, c, aT), "the composite");
+  const lines = tubes.map((u, k) => ({ cof: evalIn(g, c, u.cof), name: `z${k}`, body: (y: Val) => lineAt(g, c, u.body, y) }));
+  return hcom(g, r, evalIn(g, c, sT), universe, lines, evalIn(g, c, aT));
+}
+
+/**
+ * The type that a vin or a box carries is the one asked for. When not:
+ * AnnotationMismatch if the asked type is of the same kind at the same
+ * dimensions; TypeMismatch if the written form computes; else the asked
+ * type is of the wrong kind.
+ */
+function carries(g: Globals, c: Ctx, t: Term & { tag: "VIn" | "Box" }, found: Val, ty: Val): void {
+  if (convTy(g, c.depth, found, ty)) return;
+  const want = whnf(g, ty);
+  if (t.tag === "VIn") {
+    const r = evalIn(g, c, t.r);
+    if (want.tag === "VTy" && dimEq(g, want.r, r)) fail("AnnotationMismatch", "the vin carries another V type than the one asked for");
+    const computes = (dimEq(g, r, I0) || dimEq(g, r, I1)) && want.tag !== "VTy";
+    return fail(computes ? "TypeMismatch" : "ExpectedVType", "a vin is checked against a type that is not its V type");
+  }
+  const r = evalIn(g, c, t.r);
+  const s = evalIn(g, c, t.s);
+  const head = compositeHead(g, want);
+  if (head !== null && dimEq(g, head.r, r) && dimEq(g, head.s, s)) fail("AnnotationMismatch", "the box carries another composite than the one asked for");
+  const computes = dimEq(g, r, s) || t.sides.some((x) => holds(g.branch, evalIn(g, c, x.cof)));
+  return fail(computes ? "TypeMismatch" : "ExpectedComposite", "a box is checked against a type that is not its composite");
+}
+
+/** vin r A B e u v (P6): v : B and, under r = 0, u : A with e.0 u = v. */
+function checkVIn(g: Globals, c: Ctx, t: Term & { tag: "VIn" }, ty: Val): void {
+  const [, found] = vFormation(g, c, t);
+  carries(g, c, t, found, ty);
+  check(g, c, t.v, evalIn(g, c, t.b));
+  under(g, atZero(evalIn(g, c, t.r)), () => {
+    check(g, c, t.u, evalIn(g, c, t.a));
+    const image = equivApp(g, evalIn(g, c, t.e), evalIn(g, c, t.u));
+    if (!conv(g, c.depth, evalIn(g, c, t.b), image, evalIn(g, c, t.v))) {
+      fail("BoundaryMismatch", "under r = 0 the vin's v is not the equivalence applied to its u");
+    }
+  });
+}
+
+/** box r s A [φ ↦ (z. B) u] a (P7): a : A; under each φ, u : B(s) with coe s r (z. B) u = a; sides agreeing at B(s). */
+function checkBox(g: Globals, c: Ctx, t: Term & { tag: "Box" }, ty: Val): void {
+  const tubes = t.sides.map((x) => ({ cof: x.cof, body: x.tube }));
+  const found = composite(g, c, t.r, t.s, t.type, tubes);
+  carries(g, c, t, found, ty);
+  check(g, c, t.cap, evalIn(g, c, t.type));
+  const cofs = t.sides.map((x) => evalIn(g, c, x.cof));
+  t.sides.forEach((x, k) => {
+    under(g, at(cofs, k), () => {
+      const s = evalIn(g, c, t.s);
+      check(g, c, x.side, lineAt(g, c, x.tube, s));
+      const line: Line = { name: x.name, at: (z) => lineAt(g, c, x.tube, z) };
+      const back = coe(g, s, evalIn(g, c, t.r), line, evalIn(g, c, x.side));
+      if (!conv(g, c.depth, evalIn(g, c, t.type), back, evalIn(g, c, t.cap))) {
+        fail("BoundaryMismatch", "a side of the box, coerced back to r, does not equal the cap");
+      }
+    });
+  });
+  t.sides.forEach((x, k) => {
+    for (let l = 0; l < k; l++) {
+      const other = at(t.sides, l);
+      under(g, { tag: "CofAnd", left: at(cofs, l), right: at(cofs, k) }, () => {
+        const type = lineAt(g, c, other.tube, evalIn(g, c, t.s));
+        if (!conv(g, c.depth, type, evalIn(g, c, other.side), evalIn(g, c, x.side))) {
+          fail("BoundaryMismatch", "two sides of the box disagree where both faces hold");
+        }
+      });
+    }
+  });
 }
 
 export function infer(g: Globals, c: Ctx, t: Term): Val {
@@ -622,6 +743,21 @@ export function infer(g: Globals, c: Ctx, t: Term): Val {
       return inferTCoe(g, c, t);
     case "HCom":
       return inferHCom(g, c, t);
+    case "V":
+      return { tag: "Type", level: vFormation(g, c, t)[0] };
+    case "VProj": {
+      const [, v] = vFormation(g, c, t);
+      check(g, c, t.arg, v);
+      return evalIn(g, c, t.b);
+    }
+    case "Cap": {
+      const ty = composite(g, c, t.r, t.s, t.type, t.tubes.map((u) => ({ cof: u.cof, body: u.body })));
+      check(g, c, t.arg, ty);
+      return evalIn(g, c, t.type);
+    }
+    case "VIn":
+    case "Box":
+      return fail("CannotInfer", `this ${t.tag === "VIn" ? "vin" : "box"} needs a type from outside: use \`the\``);
     case "Lam":
     case "ILam":
     case "CLam":

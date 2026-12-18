@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Kernel } from "../src/kernel/kernel.ts";
 import { levelConst, levelParam } from "../src/kernel/level.ts";
+import { PRELUDE } from "../src/kernel/prelude.ts";
 import { app, arrow, def, lam, pi, type, v, type Term } from "../src/kernel/term.ts";
 
 const L0 = levelConst(0);
@@ -33,6 +34,15 @@ const add: Term = lam("m", lam("n", app(
   lam("p", lam("ih", suc(v(0)))),
   v(1),
 )));
+
+describe("the built-ins", () => {
+  test("Fiber, IsContr and Equiv pass the door under other names", () => {
+    const k = new Kernel();
+    for (const d of PRELUDE) {
+      expect(k.addDefinition({ name: `${d.name}Again`, levelParams: ["ℓ"], type: d.type, body: d.body })).toEqual({ ok: true });
+    }
+  });
+});
 
 describe("kernel", () => {
   test("identity at every level", () => {
