@@ -3,8 +3,9 @@
  * that the de Bruijn criterion and the book rely on:
  *
  * - src/kernel/ imports only its own files;
- * - src/text/ imports only its own files and src/kernel/;
- * - neither uses Node or Bun APIs, so a browser can bundle both.
+ * - src/text/ and src/export/ import only their own files and src/kernel/;
+ * - none of them uses Node or Bun APIs, so a browser can bundle them; the
+ *   one exception is src/export/host.ts, which reads files.
  *
  *   bun run test/trusted-lines.ts
  */
@@ -22,7 +23,7 @@ interface Count {
   code: number;
 }
 
-function examine(dir: string, allowed: RegExp): Count[] {
+function examine(dir: string, allowed: RegExp, host: ReadonlySet<string> = new Set()): Count[] {
   const out: Count[] = [];
   for (const name of readdirSync(join(ROOT, dir)).sort()) {
     if (!name.endsWith(".ts")) continue;
@@ -44,7 +45,7 @@ function examine(dir: string, allowed: RegExp): Count[] {
       code += 1;
       const imported = /^(?:import|export)\b.*\bfrom\s+"([^"]+)"/.exec(line)?.[1];
       if (imported !== undefined && !allowed.test(imported)) problems.push(`${file}:${k + 1} imports ${imported}`);
-      if (HOST.test(raw.replace(/\/\/.*$/, "").replace(/"[^"]*"|`[^`]*`/g, '""'))) problems.push(`${file}:${k + 1} uses a host API: ${line}`);
+      if (!host.has(name) && HOST.test(raw.replace(/\/\/.*$/, "").replace(/"[^"]*"|`[^`]*`/g, '""'))) problems.push(`${file}:${k + 1} uses a host API: ${line}`);
     });
     out.push({ file, lines: text.split("\n").length, code });
   }
@@ -53,6 +54,7 @@ function examine(dir: string, allowed: RegExp): Count[] {
 
 const kernel = examine("src/kernel", /^\.\/[a-z]+\.ts$/);
 const reader = examine("src/text", /^(?:\.\/[a-z]+\.ts|\.\.\/kernel\/[a-z]+\.ts)$/);
+const exporter = examine("src/export", /^(?:\.\/[a-z0-9]+\.ts|\.\.\/kernel\/[a-z]+\.ts|node:fs)$/, new Set(["host.ts"]));
 
 const show = (title: string, counts: Count[]): void => {
   console.log(`${title}`);
@@ -63,5 +65,6 @@ const show = (title: string, counts: Count[]): void => {
 };
 show("trusted: src/kernel/", kernel);
 show("untrusted reader: src/text/", reader);
+show("untrusted export reader: src/export/ (host.ts alone reads files)", exporter);
 for (const p of problems) console.log(`  ${p}`);
 process.exit(problems.length === 0 ? 0 : 1);

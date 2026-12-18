@@ -9,7 +9,8 @@
     "test": "bun test",
     "gate": "bun run test/gate.ts",
     "trusted-lines": "bun run test/trusted-lines.ts",
-    "rules": "bun run test/rules.ts"
+    "rules": "bun run test/rules.ts",
+    "load-export": "bun run test/load-export.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",
