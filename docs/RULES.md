@@ -62,7 +62,7 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="t5-1"></a>T5.1, <a id="t5-2"></a>T5.2, <a id="t5-3"></a>T5.3 | theory.md §5 | level.ts `levelSucc`, `levelMax`, `levelOf`; scope and the bound on written levels: walk.ts `walkLevel` | level.rs `level`, `level_succ`, `level_max`; scope and number: load.rs `reference`, `build_under`, `universe`; the bound on what is written: load.rs `level`, check.rs `composite` |
 | <a id="t5-4"></a>T5.4 | theory.md §5 | level.ts `levelFitsIn` | level.rs `fits_in` |
 | <a id="t5-5"></a>T5.5, <a id="t5-6"></a>T5.6 | theory.md §5 | level.ts `levelInst`; a declaration's own parameters stand for themselves: check.ts `scopeOf` | level.rs `inst_level`, `inst_levels`; eval.rs `lenv_of`; in a declaration its parameters stand for themselves: check.rs `EMPTY` |
-| <a id="t6"></a>T6 | theory.md §5 | stage 4, not yet written | check.rs `kan_type`, `kan_operand` |
+| <a id="t6"></a>T6 | theory.md §5 | check.ts `kanOperand`; for an fcoe, `sortOf` | check.rs `kan_type`, `kan_operand` |
 | <a id="j0-c1"></a>J0.c1, <a id="j0-c2"></a>J0.c2, <a id="j0-c3"></a>J0.c3, <a id="j0-c4"></a>J0.c4 | theory.md §6 | check.ts `emptyCtx`, `bind`, `define` | check.rs `EMPTY`, `assume`, `define`; conv.rs `bound` |
 | <a id="j0-3"></a>J0.3, <a id="j8-c7"></a>J8.c7, <a id="j8-e"></a>J8.e | theory.md §6 | no code: values are compared after they are computed | none: a system has computed, and a universe is one value, before anything is compared |
 | <a id="j2-i"></a>J2.i, <a id="j3-i"></a>J3.i, <a id="j4-i"></a>J4.i, <a id="j5-i"></a>J5.i | theory.md §6 | check.ts `checkLam`: Lam (J2.i), ILam (J3.i), CLam (J4.i), LamP (J5.i) | check.rs `check_form`, the two arms at λ, with `binder_for`; `definition` |
@@ -79,11 +79,11 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="j9-v1"></a>J9.v1 | theory.md §6 | check.ts `infer`, the arm at Var | check.rs `infer`, the arm at a variable, with `type_of_index` |
 | <a id="j9-s1"></a>J9.s1 | theory.md §6 | eval.ts `evaluate`, `closure`, `inst` | eval.rs `run`; close.rs `close`, `enter` |
 | <a id="j9-s2"></a>J9.s2, <a id="j9-s3"></a>J9.s3 | theory.md §6 | no substitution on terms: a closure is instantiated with a value, eval.ts `inst` | subst.rs `subst`, `rebuild` |
-| <a id="h1"></a>H1, <a id="h4-2"></a>H4.2, <a id="h6"></a>H6 | theory.md §7 | stage 4, not yet written | check.rs `infer_cube`, the arm at `hcom`, with `tubes` |
-| <a id="h2"></a>H2, <a id="h4-1"></a>H4.1, <a id="h5"></a>H5 | theory.md §7 | stage 4, not yet written | check.rs `infer_cube`, the arm at `coe` |
-| <a id="h3"></a>H3, <a id="h3-1"></a>H3.1 | theory.md §7 | stage 4, not yet written | no code: `com` is written out in kan.rs `FillCom`, `CoeExt`, `CoeVAcross`, `CoeComposite`, `ElimFHCom`, and in data.rs `read_anew` |
-| <a id="h5-1"></a>H5.1 | theory.md §7 | stage 4, not yet written | cube.rs `coe`; before the parts are made, `eval_cube` |
-| <a id="h5-2"></a>H5.2, <a id="h5-3"></a>H5.3 | theory.md §7 | stage 4, not yet written | cube.rs `hcom`, `live`; before the parts are made, `eval_cube` |
+| <a id="h1"></a>H1, <a id="h4-2"></a>H4.2, <a id="h6"></a>H6 | theory.md §7 | check.ts `inferHCom` | check.rs `infer_cube`, the arm at `hcom`, with `tubes` |
+| <a id="h2"></a>H2, <a id="h4-1"></a>H4.1, <a id="h5"></a>H5 | theory.md §7 | check.ts `inferCoe` | check.rs `infer_cube`, the arm at `coe` |
+| <a id="h3"></a>H3, <a id="h3-1"></a>H3.1 | theory.md §7 | kan.ts `com`: written out as `hcom` of `coe`, in `coeExt`, `hcomRecord`, `hcomPlain`, `elimFormal`, and in data.ts `depRead` | no code: `com` is written out in kan.rs `FillCom`, `CoeExt`, `CoeVAcross`, `CoeComposite`, `ElimFHCom`, and in data.rs `read_anew` |
+| <a id="h5-1"></a>H5.1 | theory.md §7 | kan.ts `coeStep`, `fcoeStep`, `tcoeStep`: the first test, with conv.ts `dimEq` | cube.rs `coe`; before the parts are made, `eval_cube` |
+| <a id="h5-2"></a>H5.2, <a id="h5-3"></a>H5.3 | theory.md §7 | kan.ts `hcomStep`: its first two tests; a neutral is tried again in each new branch: value.ts `KanMemo` | cube.rs `hcom`, `live`; before the parts are made, `eval_cube` |
 | <a id="delta1"></a>Δ1 | theory.md §8 | kernel.ts `addDefinition` | door.rs `define`, `typed`; check.rs `definition` |
 | <a id="delta1-1"></a>Δ1.1 | theory.md §8 | check.ts `infer`, the arm at Def | check.rs `constant`; eval.rs `def_type` |
 | <a id="delta1-2"></a>Δ1.2 | theory.md §8 | eval.ts `defValue` (a glued value); which side unfolds: conv.ts `unfold` | eval.rs `call_anew`, `unfold`; shape.rs `open_body`; a body that is another reference: eval.rs `see_through`; in code: code.rs `go_def`, run.rs `look`; when: conv.rs `unfold_pair` |
@@ -130,14 +130,14 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="p7-e"></a>P7.e | theory.md §8 | stage 5, not yet written | check.rs `infer_cube`, the arm at `cap` |
 | <a id="p7-5"></a>P7.5, <a id="p7-6"></a>P7.6, <a id="p7-beta"></a>P7.β | theory.md §8 | stage 5, not yet written | cube.rs `cap`; before the parts are made, `eval_cube` |
 | <a id="p7-eta"></a>P7.η | theory.md §8 | stage 5, not yet written | conv.rs `eta`, the arm at a composite type |
-| <a id="hpi-1"></a>HΠ.1 | theory.md §8 (the Kan equations) | stage 4, not yet written | kan.rs `CoePi`, `CoeArrow`, chosen by `compute_coe` |
-| <a id="hpi-2"></a>HΠ.2 | theory.md §8 (the Kan equations) | stage 4, not yet written | kan.rs `HComPi`, chosen by `compute_hcom` |
-| <a id="hr-1"></a>HR.1, <a id="m4"></a>M4 | theory.md §8 (the Kan equations) | stage 4, not yet written | kan.rs `compute_coe`, the arm at a record type, with `moved_entry`, `push_moved` |
-| <a id="hr-2"></a>HR.2, <a id="m5"></a>M5, <a id="m6"></a>M6 | theory.md §8 (the Kan equations) | stage 4, not yet written | kan.rs `compute_hcom`, its last arm, with `filler`, `FillHCom`, `FillCom` |
-| <a id="he-1a"></a>HE.1a, <a id="he-1b"></a>HE.1b | theory.md §8 (the Kan equations) | stage 4, not yet written | kan.rs `CoeExt`, `CoeExtFree` |
-| <a id="he-2"></a>HE.2 | theory.md §8 (the Kan equations) | stage 4, not yet written | kan.rs `HComExt` |
-| <a id="ht-1"></a>HT.1 | theory.md §8 (the Kan equations) | stage 4, not yet written | kan.rs `compute_coe`, its first arm; cube.rs `coe` |
-| <a id="ht-2"></a>HT.2 | theory.md §8 (the Kan equations) | stage 4, not yet written | kan.rs `compute_hcom`, at its head |
+| <a id="hpi-1"></a>HΠ.1 | theory.md §8 (the Kan equations) | kan.ts `coePi` | kan.rs `CoePi`, `CoeArrow`, chosen by `compute_coe` |
+| <a id="hpi-2"></a>HΠ.2 | theory.md §8 (the Kan equations) | kan.ts `hcomStep`, the arm at a Π | kan.rs `HComPi`, chosen by `compute_hcom` |
+| <a id="hr-1"></a>HR.1, <a id="m4"></a>M4 | theory.md §8 (the Kan equations) | kan.ts `coeRecord`, with `mcoe` | kan.rs `compute_coe`, the arm at a record type, with `moved_entry`, `push_moved` |
+| <a id="hr-2"></a>HR.2, <a id="m5"></a>M5, <a id="m6"></a>M6 | theory.md §8 (the Kan equations) | kan.ts `hcomRecord`; the marks: `fieldByCom`, used by `hcomPlain` | kan.rs `compute_hcom`, its last arm, with `filler`, `FillHCom`, `FillCom` |
+| <a id="he-1a"></a>HE.1a, <a id="he-1b"></a>HE.1b | theory.md §8 (the Kan equations) | kan.ts `coeExt`, with `cube` | kan.rs `CoeExt`, `CoeExtFree` |
+| <a id="he-2"></a>HE.2 | theory.md §8 (the Kan equations) | kan.ts `hcomStep`, the arm at an extension type | kan.rs `HComExt` |
+| <a id="ht-1"></a>HT.1 | theory.md §8 (the Kan equations) | kan.ts `coeStep`, the arm at a universe | kan.rs `compute_coe`, its first arm; cube.rs `coe` |
+| <a id="ht-2"></a>HT.2 | theory.md §8 (the Kan equations) | stage 5, not yet written: `hcom` at a universe stays neutral | kan.rs `compute_hcom`, at its head |
 | <a id="m1"></a>M1 | theory-data.md §14 | check.ts `checkTele`, and the arm at RecTy of `infer` | check.rs `telescope`, and the loop at a record type in `infer_other` |
 | <a id="m2"></a>M2 | theory-data.md §14 | check.ts `checkAgainstTele`, `checkRecord` | check.rs `tuple`; conv.rs `conv_tele`, `entries_equal` |
 | <a id="m3"></a>M3 | theory-data.md §14 | no code: notation | none: notation |
@@ -154,36 +154,36 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="s1"></a>S1, <a id="s2"></a>S2 | theory-data.md §17 | kernel.ts `addData`: the parameters and each sort's indices, by check.ts `checkTele` | check.rs `data`, `telescope`; over the table before it: load.rs `data`, `root` |
 | <a id="s3"></a>S3, <a id="s4"></a>S4, <a id="s5"></a>S5 | theory-data.md §17 | kernel.ts `addData`, the loop over the fields and the target; scope: kernel.ts `walkData` | scope, and no constant of the declaration: load.rs `data`, `root`; counts: data.rs `derive`; types: check.rs `data` |
 | <a id="s6"></a>S6 | theory-data.md §17 | boundary.ts `checkBoundary`, with `faceKey` | data.rs `face_equations` |
-| <a id="s7"></a>S7, <a id="b1"></a>B1, <a id="b2"></a>B2, <a id="b3"></a>B3, <a id="b4"></a>B4, <a id="b5"></a>B5, <a id="b6"></a>B6 | theory-data.md §17 | boundary.ts `Grammar`: `term` for B1 to B4 (a recursive field, a point constructor, a path constructor, a λ), with `external`, `mentions`, `isDim`, `earlier`; B5 and B6 (a composition, a formal coercion) come with stage 4, not yet written | data.rs `read_anew`, arm by arm, with `external`, `dim`, `keeps_off`, `earlier`, `motive_at`, `method_at` |
-| <a id="b1d"></a>B1ᴰ, <a id="b2d"></a>B2ᴰ, <a id="b3d"></a>B3ᴰ, <a id="b4d"></a>B4ᴰ, <a id="b5d"></a>B5ᴰ, <a id="b6d"></a>B6ᴰ | theory-data.md §17 | data.ts `depRead`, arm by arm, for B1ᴰ to B4ᴰ; B5ᴰ and B6ᴰ: stage 4, not yet written | what the same arms give |
+| <a id="s7"></a>S7, <a id="b1"></a>B1, <a id="b2"></a>B2, <a id="b3"></a>B3, <a id="b4"></a>B4, <a id="b5"></a>B5, <a id="b6"></a>B6 | theory-data.md §17 | boundary.ts `Grammar`: `term` for B1 to B6 (a recursive field, a point constructor, a path constructor, a λ, a composition, a formal coercion), with `external`, `mentions`, `isDim`, `earlier`, `dims`, `sortAt`, `tubeCof` | data.rs `read_anew`, arm by arm, with `external`, `dim`, `keeps_off`, `earlier`, `motive_at`, `method_at` |
+| <a id="b1d"></a>B1ᴰ, <a id="b2d"></a>B2ᴰ, <a id="b3d"></a>B3ᴰ, <a id="b4d"></a>B4ᴰ, <a id="b5d"></a>B5ᴰ, <a id="b6d"></a>B6ᴰ | theory-data.md §17 | data.ts `depRead`, arm by arm; B5ᴰ and B6ᴰ with `motiveAt` | what the same arms give |
 | <a id="s8"></a>S8, <a id="s9"></a>S9, <a id="bt1"></a>BT1, <a id="bt2"></a>BT2, <a id="bt3"></a>BT3, <a id="bt4"></a>BT4, <a id="bt5"></a>BT5, <a id="bt6"></a>BT6 | theory-data.md §17 | kernel.ts `checkFaces`: each face walked, then checked at the target under its equation by check.ts `check`, by the ordinary rules; S9 by check.ts `agreement` | check.rs `data`, its last loop: `partial_element` at the target, by the ordinary rules |
-| <a id="s10"></a>S10 | theory-data.md §17 | stage 4, not yet written: the marks matter only to G1 | data.rs `con`, the field `dependent` |
+| <a id="s10"></a>S10 | theory-data.md §17 | kan.ts `fieldByCom`: the marks are read only by G1 | data.rs `con`, the field `dependent` |
 | <a id="s11"></a>S11, <a id="k7"></a>K7, <a id="k8"></a>K8 | theory-data.md §17 | no code: like a build of the reference without debug assertions, this kernel does no self-check, and admits on S1 to S10 | door.rs `admit`, check.rs `derived`, data.rs `rules_of` |
-| <a id="17-2"></a>17.2 | theory-data.md §17 | kernel.ts `addData`, in the order of its checks; which declarations are plain: stage 4, not yet written | data.rs `derive`, the fields `plain` and `closed` |
+| <a id="17-2"></a>17.2 | theory-data.md §17 | kernel.ts `addData`, in the order of its checks; which declarations are plain or closed: kan.ts `isPlain`, `isClosed` | data.rs `derive`, the fields `plain` and `closed` |
 | <a id="18-1"></a>18.1 | theory-data.md §18 | none: kernel.ts `addData` installs the whole declaration to type the faces, and globals.ts `remove` takes it out again if they fail | none: the faces are typed with the whole declaration in the table |
 | <a id="n1"></a>N1, <a id="r8"></a>R8 | theory-data.md §18 | data.ts `dataFormerType`; eval.ts `saturate`, `formerArity`; two data types: conv.ts `convTy` | data.rs `derive`; check.rs `constant`; eval.rs `declared`, `saturate`; two data types: conv.rs `constants` |
 | <a id="n2"></a>N2, <a id="r9"></a>R9, <a id="k9"></a>K9 | theory-data.md §18 | check.ts `checkCon`; two constructors: conv.ts `convHead` | check.rs `check_form`, the arm at a constructor; two constructors: conv.rs `fields` |
 | <a id="n3"></a>N3 | theory-data.md §18 | data.ts `pathConType`; check.ts `infer`, the arm at a path constructor; eval.ts `pathConstant`; levels and arity: walk.ts `walkAt` | data.rs `con`, the field `path` |
 | <a id="n4"></a>N4 | theory-data.md §18 | eval.ts `pathCon`; a face that comes to hold in a later branch: eval.ts `refire`; two path constructors: conv.ts `convHead` | cube.rs `path_con` |
-| <a id="n5"></a>N5, <a id="r11"></a>R11 | theory-data.md §18 | stage 4, not yet written | check.rs `infer_cube`, the arm at `coe` and `fcoe`; cube.rs `fcoe` |
-| <a id="n6"></a>N6, <a id="r12"></a>R12 | theory-data.md §18 | stage 4, not yet written | check.rs `infer_cube`, the arm at `tcoe`; kan.rs `tcoe`, `tcoe_type`; the class of the line: load.rs `read`, `walk` |
+| <a id="n5"></a>N5, <a id="r11"></a>R11 | theory-data.md §18 | check.ts `inferCoe`; kan.ts `fcoe`, `fcoeStep` | check.rs `infer_cube`, the arm at `coe` and `fcoe`; cube.rs `fcoe` |
+| <a id="n6"></a>N6, <a id="r12"></a>R12 | theory-data.md §18 | check.ts `inferTCoe`; kan.ts `tcoe`, `landType`; the class of the line: walk.ts `walkAt` | check.rs `infer_cube`, the arm at `tcoe`; kan.rs `tcoe`, `tcoe_type`; the class of the line: load.rs `read`, `walk` |
 | <a id="n7"></a>N7, <a id="19-1"></a>19.1 | theory-data.md §18 | data.ts `elimType`, `methodType` | data.rs `elim_type`, `shared`, `family`, `method`, `over` |
 | <a id="19-3"></a>19.3 | theory-data.md §19 | eval.ts `hypothesis`: an induction hypothesis is computed only when it is used | data.rs `con`, the field `hypothesis`; force.rs `hypothesis`, close.rs `fetch`; in code: code.rs `chosen`, run.rs `hyp` |
 | <a id="e1"></a>E1 | theory-data.md §19 | eval.ts `eliminate` | force.rs `elim_on`, `elim_text`, `iota`, `unroll`; in code: code.rs `case`, run.rs `select`, `chosen`, `recur` |
 | <a id="e2"></a>E2 | theory-data.md §19 | eval.ts `eliminate`, its last line, with `extApp`; the method's type: data.ts `methodType` | cube.rs `elim_cube`, its last arm |
-| <a id="e3"></a>E3 | theory-data.md §19 | stage 4, not yet written | kan.rs `ElimFHCom`, `RecFHCom`, chosen by cube.rs `elim_cube` |
-| <a id="e4"></a>E4 | theory-data.md §19 | stage 4, not yet written | kan.rs `ElimFCoe` |
+| <a id="e3"></a>E3 | theory-data.md §19 | kan.ts `elimFormal`, the arm at a formal `hcom`; chosen by eval.ts `eliminate` | kan.rs `ElimFHCom`, `RecFHCom`, chosen by cube.rs `elim_cube` |
+| <a id="e4"></a>E4 | theory-data.md §19 | kan.ts `elimFormal`, the arm at an `fcoe` | kan.rs `ElimFCoe` |
 | <a id="e5"></a>E5 | theory-data.md §19 | conv.ts `conv`, the arm at a data type, with data.ts `isEmptyDecl` | conv.rs `eta`, the arm at a data type; `has_one_element`; under an eliminator: `take_nothing` |
 | <a id="19-4"></a>19.4, <a id="20-1"></a>20.1 | theory-data.md §19 | no code: notation | none: notation |
-| <a id="g1"></a>G1 | theory-data.md §20 | stage 4, not yet written | kan.rs `hcom_plain`, with `filler`; applied to the end: `ground`, `computed_tree` |
-| <a id="g2"></a>G2 | theory-data.md §20 | stage 4, not yet written | kan.rs `compute_hcom`, the arm at a data type |
-| <a id="g3"></a>G3 | theory-data.md §20 | stage 4, not yet written | kan.rs `compute_coe`; cube.rs `coe` |
-| <a id="g4"></a>G4 | theory-data.md §20 | stage 4, not yet written | kan.rs `CoeData` |
-| <a id="g5"></a>G5 | theory-data.md §20 | stage 4, not yet written | kan.rs `tcoe`, `compute_coe`, `compute_tcoe` |
-| <a id="g6"></a>G6 | theory-data.md §20 | stage 4, not yet written | kan.rs `TCoeFHCom` |
-| <a id="g7"></a>G7 | theory-data.md §20 | stage 4, not yet written | kan.rs `TCoeFCoe` |
-| <a id="g8"></a>G8 | theory-data.md §20 | stage 4, not yet written | kan.rs `TCoePoint`, `TCoePath`, `TCoePathFree`, with `stage`, chosen by `compute_tcoe` |
-| <a id="r10"></a>R10 | theory-data.md §21 | stage 4, not yet written | see H1, H2 |
+| <a id="g1"></a>G1 | theory-data.md §20 | kan.ts `hcomPlain`, with `fieldByCom` | kan.rs `hcom_plain`, with `filler`; applied to the end: `ground`, `computed_tree` |
+| <a id="g2"></a>G2 | theory-data.md §20 | kan.ts `hcomStep`, the arm at a data type; `formal` | kan.rs `compute_hcom`, the arm at a data type |
+| <a id="g3"></a>G3 | theory-data.md §20 | kan.ts `coeData`, with `isClosed` | kan.rs `compute_coe`; cube.rs `coe` |
+| <a id="g4"></a>G4 | theory-data.md §20 | kan.ts `coeData` | kan.rs `CoeData` |
+| <a id="g5"></a>G5 | theory-data.md §20 | kan.ts `tcoe`, `coeData` | kan.rs `tcoe`, `compute_coe`, `compute_tcoe` |
+| <a id="g6"></a>G6 | theory-data.md §20 | kan.ts `tcoeStep`, through a formal `hcom` | kan.rs `TCoeFHCom` |
+| <a id="g7"></a>G7 | theory-data.md §20 | kan.ts `tcoeStep`, through an `fcoe` | kan.rs `TCoeFCoe` |
+| <a id="g8"></a>G8 | theory-data.md §20 | kan.ts `tcoeCon` | kan.rs `TCoePoint`, `TCoePath`, `TCoePathFree`, with `stage`, chosen by `compute_tcoe` |
+| <a id="r10"></a>R10 | theory-data.md §21 | see H1, H2 | see H1, H2 |
 | <a id="r13"></a>R13, <a id="delta3"></a>Δ3, <a id="delta3a"></a>Δ3a, <a id="p8"></a>P8 | theory-data.md §21 | kernel.ts `addData` | door.rs `admit`: load.rs `data`, data.rs `install`, check.rs `item` |
 | <a id="k10"></a>K10 | theory-data.md §21 | conv.ts `convSpine` | conv.rs `spines`, `heads`: what they read of two frames, and of two path constructors |
 | <a id="delta4"></a>Δ4, <a id="delta4a"></a>Δ4a | theory-data.md §21 | kernel.ts `addRecord` | door.rs `admit`: load.rs `record`, data.rs `install`, check.rs `item` |

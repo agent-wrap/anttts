@@ -23,9 +23,9 @@ import {
   whnf,
 } from "./eval.ts";
 import type { ConDecl, DataItem, FieldDecl, Globals, Tele } from "./globals.ts";
-import { kanHeadType } from "./kan.ts";
+import { coe, com, fcoe, hcom, kanHeadType } from "./kan.ts";
 import { spine, type Term } from "./term.ts";
-import { INTERVAL, TERM, fn, type Frame, type Head, type Val } from "./value.ts";
+import { INTERVAL, TERM, fn, type Frame, type Head, type Line, type Scope, type Val } from "./value.ts";
 
 /**
  * Π over a telescope of terms: entry k is evaluated with `env` and the
@@ -209,7 +209,7 @@ function methodType(
       if (con.dims.length === 0) {
         return applyAll(g, motive, [...idx, { tag: "Con", sort: sortName, con: con.name, args: values }]);
       }
-      const reading: Reading = { data, levels, ms, hyps };
+      const reading: Reading = { data, levels, ms, Ps, hyps };
       return {
         tag: "ExtTy",
         names: con.dims,
@@ -262,6 +262,8 @@ interface Reading {
   readonly data: DataItem;
   readonly levels: readonly Level[];
   readonly ms: readonly Val[];
+  /** The motives, one for each sort. */
+  readonly Ps: readonly Val[];
   readonly hyps: ReadonlyMap<number, Val>;
 }
 
@@ -270,7 +272,9 @@ interface Reading {
  * 19): a recursive field x ā reads as its hypothesis xᴰ ā; an earlier point
  * constructor c′ ā as its method at ā, each recursive argument followed by
  * its own reading; an earlier path constructor c′ p̄ ā r̄ as that, then `@ r̄`;
- * λv. m as λv. mᴰ. The grammar check let no other form into a face.
+ * λv. m as λv. mᴰ; a composite (B5) as com in the motive along its own
+ * filler, and an fcoe (B6) as coe in the motive along its own filler. The
+ * grammar check let no other form into a face.
  */
 function depRead(g: Globals, r: Reading, t: Term, env: readonly Val[]): Val {
   if (t.tag === "Lam") return { tag: "Lam", name: t.name, sort: TERM, body: fn((x) => depRead(g, r, t.body, [...env, x])) };
@@ -300,9 +304,47 @@ function depRead(g: Globals, r: Reading, t: Term, env: readonly Val[]): Val {
       const dims = args.slice(np + nf).map((d) => evaluate(g, scope, d));
       return extApp(g, method(head.sort, head.con, args.slice(np, np + nf)), dims);
     }
+    case "HCom": {
+      // B5ᴰ: com r′ s′ (w. P_τ δ̄ (hcom r′ w (X p̄ δ̄) [tubes] m)) [ψ ↦ y. m′ᴰ] mᴰ
+      const rr = evaluate(g, scope, head.r);
+      const { motive, indices } = motiveAt(g, r, head.type, scope);
+      const type = evaluate(g, scope, head.type);
+      const tubes = head.tubes.map((u) => ({
+        cof: evaluate(g, scope, u.cof),
+        name: u.name,
+        body: (y: Val) => evaluate(g, { env: [...env, y], levels: r.levels }, u.body),
+      }));
+      const cap = delay(g, scope, head.cap);
+      const line: Line = { name: "w", at: (w) => applyAll(g, motive, [...indices, hcom(g, rr, w, type, tubes, cap)]) };
+      const read = head.tubes.map((u, k) => ({ cof: at(tubes, k).cof, name: u.name, body: (y: Val) => depRead(g, r, u.body, [...env, y]) }));
+      return com(g, rr, evaluate(g, scope, head.s), line, read, depRead(g, r, head.cap, env));
+    }
+    case "FCoe": {
+      // B6ᴰ: coe r′ s′ (w. P_τ δ̄(w) (fcoe r′ w (z. X p̄ δ̄(z)) m)) mᴰ
+      const rr = evaluate(g, scope, head.r);
+      const at_ = (z: Val) => ({ env: [...env, z], levels: r.levels });
+      const fibre: Line = { name: head.name, at: (z) => evaluate(g, at_(z), head.line) };
+      const arg = delay(g, scope, head.arg);
+      const line: Line = {
+        name: "w",
+        at: (w) => {
+          const { motive, indices } = motiveAt(g, r, head.line, at_(w));
+          return applyAll(g, motive, [...indices, fcoe(g, rr, w, fibre, arg)]);
+        },
+      };
+      return coe(g, rr, evaluate(g, scope, head.s), line, depRead(g, r, head.arg, env));
+    }
     default:
       return internal("a face outside the boundary grammar");
   }
+}
+
+/** The motive of the sort that a type term `X_τ p̄ δ̄` names, and its index terms δ̄ evaluated. */
+function motiveAt(g: Globals, r: Reading, type: Term, scope: Scope): { motive: Val; indices: Val[] } {
+  const { head, args } = spine(type);
+  const sort = head.tag === "DataTy" ? r.data.sorts.findIndex((s) => s.name === head.sort) : -1;
+  if (sort < 0) return internal("a composite in a face at no sort of its declaration");
+  return { motive: at(r.Ps, sort), indices: args.slice(r.data.params.length).map((e) => evaluate(g, scope, e)) };
 }
 
 /** The fields of a record type: their names, and the type of field k given the earlier fields' values. */

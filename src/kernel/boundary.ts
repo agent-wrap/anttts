@@ -12,6 +12,8 @@
  *       | c′ ē m̄         an earlier point constructor
  *       | c′{ℓ̄} p̄ ē m̄ r̄   an earlier path constructor, at the own levels and parameters
  *       | λa. m          at a recursive field that still takes arguments
+ *       | hcom r s (X p̄ ē) [ψ ↦ y. m | …] m    a composite at a sort of this declaration (B5)
+ *       | fcoe r s (z. X p̄ ē) m                a fibre coercion at a sort with indices (B6)
  *
  * An external term mentions no recursive field and nothing of this
  * declaration: neither its sorts, nor its constructors, nor its eliminators.
@@ -51,8 +53,8 @@ function faceKey(phi: Term, nd: number): string | "constant" | null {
   return "constant";
 }
 
-/** A binder that a boundary term has gone under: a λ's term variable. */
-type Local = "term";
+/** A binder that a boundary term has gone under: a λ's term variable, or a tube's dimension (B5). */
+type Local = "term" | "dim";
 
 /** Checks the shape of each face of constructor `ci`, and that each face's term is a boundary term. */
 export function checkBoundary(d: DataDecl, ci: number): void {
@@ -103,7 +105,8 @@ class Grammar {
 
   /** What variable `i` names: a local binder, a level of the face's context, or nothing. */
   private level(locals: readonly Local[], i: number): { local: Local } | { level: number } | null {
-    if (i < locals.length) return { local: "term" };
+    const local = locals[locals.length - 1 - i];
+    if (local !== undefined) return { local };
     const l = this.depth - 1 - (i - locals.length);
     return l >= 0 ? { level: l } : null;
   }
@@ -113,7 +116,8 @@ class Grammar {
     if (t.tag === "I0" || t.tag === "I1") return true;
     if (t.tag !== "Var") return false;
     const v = this.level(locals, t.index);
-    return v !== null && "level" in v && v.level >= this.depth - this.nd;
+    if (v !== null && "local" in v) return v.local === "dim";
+    return v !== null && v.level >= this.depth - this.nd;
   }
 
   private ownSort(sort: string): boolean {
@@ -168,6 +172,40 @@ class Grammar {
       if (f.tag === "ext") this.external(locals, a);
       else this.term(locals, a, f.doms.length);
     });
+  }
+
+  /** B5's and B6's r′ and s′: 0, 1 or dimensions in scope. */
+  private dims(locals: readonly Local[], rs: readonly Term[], what: string): void {
+    for (const r of rs) if (!this.isDim(locals, r)) this.bad(`is an ${what} from or to what is neither a dimension in scope nor 0 or 1`);
+  }
+
+  /**
+   * B5's type and B6's line: a sort of this declaration at its own levels and
+   * parameters, then as many external index terms as the sort has; for an
+   * fcoe the sort has at least one.
+   */
+  private sortAt(locals: readonly Local[], t: Term, what: "hcom" | "fcoe"): void {
+    const { head, args } = spine(t);
+    if (head.tag !== "DataTy" || !this.ownSort(head.sort)) this.bad(`is an ${what} at a type that is no sort of this declaration`);
+    if (head.levels.length !== this.d.levelParams.length || !head.levels.every((l, k) => levelEq(l, levelParam(k)))) {
+      this.bad(`is an ${what} at a sort at level arguments other than the declaration's own`);
+    }
+    const sort = this.d.sorts.find((s) => s.name === head.sort);
+    const n = sort?.indices.length ?? 0;
+    if (what === "fcoe" && n === 0) this.bad("is an fcoe along a sort that has no indices");
+    if (args.length !== this.np + n) this.bad(`is an ${what} at ${head.sort} with ${args.length - this.np} index term(s); it has ${n}`);
+    args.slice(0, this.np).forEach((p, k) => {
+      const v = p.tag === "Var" ? this.level(locals, p.index) : null;
+      if (v === null || !("level" in v) || v.level !== k) this.bad(`is an ${what} at a sort at parameters other than the declaration's own, in order`);
+    });
+    for (const e of args.slice(this.np)) this.external(locals, e);
+  }
+
+  /** B5's ψ: external in what it mentions, and no proposition symbol; the walk asks the rest. */
+  private tubeCof(locals: readonly Local[], phi: Term): void {
+    const symbol = (t: Term): boolean => t.tag === "CofSym" || subterms(t).some(([u]) => symbol(u));
+    if (symbol(phi)) this.bad("has a tube on a proposition symbol");
+    this.mentions(phi, locals.length);
   }
 
   /** `m` is a boundary term that takes `length` more arguments. */
@@ -237,6 +275,34 @@ class Grammar {
           locals.pop();
         }
         return;
+      }
+      case "HCom": {
+        // B5: hcom r′ s′ (X_τ p̄ δ̄) [ψ ↦ y. m′ | …] m
+        if (args.length !== 0) break;
+        this.dims(locals, [head.r, head.s], "hcom");
+        this.sortAt(locals, head.type, "hcom");
+        for (const u of head.tubes) {
+          this.tubeCof(locals, u.cof);
+          locals.push("dim");
+          try {
+            this.term(locals, u.body, 0);
+          } finally {
+            locals.pop();
+          }
+        }
+        return this.term(locals, head.cap, 0);
+      }
+      case "FCoe": {
+        // B6: fcoe r′ s′ (z. X_τ p̄ δ̄(z)) m, at a sort with indices
+        if (args.length !== 0) break;
+        this.dims(locals, [head.r, head.s], "fcoe");
+        locals.push("dim");
+        try {
+          this.sortAt(locals, head.line, "fcoe");
+        } finally {
+          locals.pop();
+        }
+        return this.term(locals, head.arg, 0);
       }
     }
     this.bad("is not in the boundary grammar: a recursive field at external terms, an earlier constructor at external and boundary terms, or a λ over an external term");

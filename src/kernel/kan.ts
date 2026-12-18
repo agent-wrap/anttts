@@ -170,11 +170,12 @@ function coePi(g: Globals, r: Val, s: Val, line: Line, f: Val): Val {
   const dom: Line = { name: line.name, at: (w) => shape(g, line, w, "Pi").dom };
   return {
     tag: "Lam",
-    name: "x",
+    name: shape(g, line, s, "Pi").name,
     sort: TERM,
     body: fn((x) => {
-      const cod: Line = { name: line.name, at: (z) => inst(g, shape(g, line, z, "Pi").cod, coe(g, s, z, dom, x)) };
-      return coe(g, r, s, cod, apply(g, f, coe(g, s, r, dom, x)));
+      // lazily: each level of a nested Π would otherwise coerce again along every outer level
+      const cod: Line = { name: line.name, at: (z) => inst(g, shape(g, line, z, "Pi").cod, later(g, () => coe(g, s, z, dom, x))) };
+      return coe(g, r, s, cod, apply(g, f, later(g, () => coe(g, s, r, dom, x))));
     }),
   };
 }
@@ -402,7 +403,7 @@ export function hcomStep(g: Globals, r: Val, s: Val, type: Val, tubes: readonly 
     case "Pi":
       return {
         tag: "Lam",
-        name: "x",
+        name: ty.name,
         sort: TERM,
         body: fn((x) => {
           const inner = tubes.map((t) => ({ cof: t.cof, name: t.name, body: (y: Val) => apply(g, t.body(y), x) }));

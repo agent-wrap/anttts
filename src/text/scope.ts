@@ -352,6 +352,30 @@ export class Scope {
         return { tag: "OutS", term: this.term(r.term) };
       case "Sys":
         return { tag: "Sys", faces: this.faces(r.faces) };
+      case "Coe":
+      case "FCoe": {
+        const s = this.term(r.from);
+        const t = this.term(r.to);
+        const line = this.under(r.name, () => this.term(r.line));
+        return { tag: r.r, r: s, s: t, name: r.name, line, arg: this.term(r.term) };
+      }
+      case "TCoe": {
+        const s = this.term(r.from);
+        const t = this.term(r.to);
+        const line = this.under(r.name, () => this.term(r.line));
+        const indices = r.indices.map((e) => this.term(e));
+        return { tag: "TCoe", r: s, s: t, name: r.name, line, indices, arg: this.term(r.term) };
+      }
+      case "HCom": {
+        const s = this.term(r.from);
+        const t = this.term(r.to);
+        const type = this.term(r.type);
+        const tubes = r.tubes.map((f) => {
+          const cof = this.term(f.cof);
+          return { cof, name: f.body.name, body: this.under(f.body.name, () => this.term(f.body.body)) };
+        });
+        return { tag: "HCom", r: s, s: t, type, tubes, cap: this.term(r.cap) };
+      }
       default:
         return this.notYet(r.span, "this cubical form");
     }

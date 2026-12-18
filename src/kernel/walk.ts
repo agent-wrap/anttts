@@ -279,5 +279,38 @@ function walkAt(g: Globals, t: Term, scope: Scope, levelParams: number, place: P
       go(t.term, scope, "t");
       for (const r of t.dims) go(r, scope, "r");
       return;
+    case "Coe":
+    case "FCoe":
+      asTerm(t.tag === "Coe" ? "a coe" : "an fcoe");
+      go(t.r, scope, "r");
+      go(t.s, scope, "r");
+      go(t.line, under(scope, "dim"), "t");
+      return go(t.arg, scope, "t");
+    case "TCoe": {
+      asTerm("a tcoe");
+      go(t.r, scope, "r");
+      go(t.s, scope, "r");
+      // the line is a sort applied to its parameters (raw-terms.md §3, the place S)
+      const inner = under(scope, "dim");
+      let head: Term = t.line;
+      while (head.tag === "App") {
+        go(head.arg, inner, "t");
+        head = head.fn;
+      }
+      if (head.tag !== "DataTy") illSorted("t", "the line of a tcoe, which is no sort applied to parameters,");
+      go(head, inner, "t");
+      for (const e of t.indices) go(e, scope, "t");
+      return go(t.arg, scope, "t");
+    }
+    case "HCom":
+      asTerm("an hcom");
+      go(t.r, scope, "r");
+      go(t.s, scope, "r");
+      go(t.type, scope, "t");
+      for (const u of t.tubes) {
+        go(u.cof, scope, "φ");
+        go(u.body, under(scope, "dim"), "t");
+      }
+      return go(t.cap, scope, "t");
   }
 }
