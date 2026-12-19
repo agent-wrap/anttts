@@ -15,16 +15,20 @@
  * Only the fixtures of stage `--stage` (default 1) and below run; `--all`
  * runs every fixture. A fixture's stage is that of the forms it writes.
  * This file does the I/O; the reader and the kernel do none.
+ *
+ * The fixtures are read at ANTT_FIXTURES, else in the AnTT checkout at
+ * ANTT_REPO, default ../rattle/antt beside this repository.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { Kernel } from "../src/kernel/kernel.ts";
 import { blocks, lex, type Tok } from "../src/text/lexer.ts";
 import { normalForm } from "../src/text/normal.ts";
 import { Session } from "../src/text/session.ts";
 
-const ROOT = process.env["ANTT_FIXTURES"] ?? "/Users/david/Desktop/dev/rattle/antt/fixtures";
+const ANTT_REPO = resolve(process.env["ANTT_REPO"] ?? join(import.meta.dir, "..", "..", "rattle", "antt"));
+const ROOT = process.env["ANTT_FIXTURES"] ?? join(ANTT_REPO, "fixtures");
 const args = process.argv.slice(2);
 const flag = (name: string): string | undefined => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const all = args.includes("--all");
@@ -33,6 +37,11 @@ const byStage = new Map<number, number>();
 const areaFilter = flag("area");
 const only = flag("only");
 const show = Number(flag("show") ?? "40");
+
+if (!existsSync(join(ROOT, "accept")) || !existsSync(join(ROOT, "reject"))) {
+  console.error(`no fixtures at ${ROOT}: set ANTT_FIXTURES to AnTT's fixtures folder, or ANTT_REPO to its checkout`);
+  process.exit(2);
+}
 
 /** An exception's message and the top of its stack, on one line. */
 const crashText = (e: unknown): string =>

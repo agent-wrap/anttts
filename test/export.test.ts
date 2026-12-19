@@ -1,12 +1,13 @@
 /**
  * The export-format reader against AnTT's own vectors
  * (crates/antt-export/tests/vectors.txt and vectors.file.txt in the
- * reference repository; set ANTT_REPO to its root).
+ * reference repository at ANTT_REPO, default ../rattle/antt beside this
+ * repository).
  */
 
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { Cursor, FormatError, Writer } from "../src/export/bytes.ts";
 import { termToRaw, ToTerm, Unsupported } from "../src/export/convert.ts";
 import { NameTable, PART_MAGIC, readExport, readMessage } from "../src/export/file.ts";
@@ -20,7 +21,7 @@ import { levelParam, levelOf } from "../src/kernel/level.ts";
 import type { Term } from "../src/kernel/term.ts";
 import { normalForm, readBack } from "../src/text/normal.ts";
 
-const REPO = process.env["ANTT_REPO"] ?? "/Users/david/Desktop/dev/rattle/antt";
+const REPO = resolve(process.env["ANTT_REPO"] ?? join(import.meta.dir, "..", "..", "rattle", "antt"));
 const VECTORS = join(REPO, "crates/antt-export/tests/vectors.txt");
 const FILE = join(REPO, "crates/antt-export/tests/vectors.file.txt");
 const haveVectors = existsSync(VECTORS) && existsSync(FILE);

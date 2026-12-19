@@ -4,13 +4,17 @@
  * exists in src/kernel/.
  *
  *   bun run test/rules.ts
+ *
+ * judge-rules.md is read at ANTT_JUDGE_RULES, else in the AnTT checkout at
+ * ANTT_REPO, default ../rattle/antt beside this repository.
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
-const JUDGE_RULES = process.env["ANTT_JUDGE_RULES"] ?? "/Users/david/Desktop/dev/rattle/antt/docs/kernel/judge-rules.md";
+const ANTT_REPO = resolve(process.env["ANTT_REPO"] ?? join(import.meta.dir, "..", "..", "rattle", "antt"));
+const JUDGE_RULES = process.env["ANTT_JUDGE_RULES"] ?? join(ANTT_REPO, "docs", "kernel", "judge-rules.md");
 
 /** The anchor of a row id: lower case, Greek letters spelled out, `.` as `-`. */
 export function anchorOf(id: string): string {
