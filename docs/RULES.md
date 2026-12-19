@@ -120,14 +120,14 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="p6-f"></a>P6.f | theory.md §8 | check.ts `vFormation`, used by the arm at V of `infer`; two V types: conv.ts `convTy`, the arm at VTy | check.rs `v_formation`; two V types: conv.rs `v_types` |
 | <a id="p6-1"></a>P6.1, <a id="p6-2"></a>P6.2 | theory.md §8 | eval.ts `vType`; where r becomes an end later: `refire` | cube.rs `v_type`; before the parts are made, `eval_cube` |
 | <a id="p6-i"></a>P6.i | theory.md §8 | check.ts `checkVIn`, with `carries` | check.rs `check_cube`, the arm at `vin` |
-| <a id="p6-3"></a>P6.3, <a id="p6-4"></a>P6.4 | theory.md §8 | eval.ts `vin`; where r becomes an end later: `refire` | cube.rs `vin`; before the parts are made, `eval_cube` |
+| <a id="p6-3"></a>P6.3, <a id="p6-4"></a>P6.4 | theory.md §8 | eval.ts `vin`; where r becomes an end later: `refire`, which every eliminator tries on a vin made in another branch (`madeElsewhere` in `apply`, `proj`, `extApp`, `outS`, `vproj`, `capOf`) | cube.rs `vin`; before the parts are made, `eval_cube` |
 | <a id="p6-e"></a>P6.e | theory.md §8 | check.ts `infer`, the arm at VProj, with `vFormation` | check.rs `infer_cube`, the arm at `vproj` |
 | <a id="p6-5"></a>P6.5, <a id="p6-6"></a>P6.6, <a id="p6-beta"></a>P6.β | theory.md §8 | eval.ts `vproj`, `equivApp`; on a stuck value, later: `frameFires` | cube.rs `vproj`, `equiv_app`; before the parts are made, `eval_cube` |
 | <a id="p6-eta"></a>P6.η | theory.md §8 | conv.ts `convStep`, the arm at VTy | conv.rs `eta`, the arm at a V type |
 | <a id="p7-f"></a>P7.f | theory.md §8 | written: see H1; carried: check.ts `composite`; two composites: conv.ts `sameHead`, the arm at HCom | written: see H1; carried: check.rs `composite`; two composites: conv.rs `composites` |
 | <a id="p7-1"></a>P7.1, <a id="p7-2"></a>P7.2 | theory.md §8 | see H5.2, H5.3 | see H5.2, H5.3 |
 | <a id="p7-i"></a>P7.i | theory.md §8 | check.ts `checkBox`, with `carries` | check.rs `check_cube`, the arm at `box` |
-| <a id="p7-3"></a>P7.3, <a id="p7-4"></a>P7.4 | theory.md §8 | eval.ts `box`; where it computes later: `refire` | cube.rs `mk_box`; before the parts are made, `eval_cube` |
+| <a id="p7-3"></a>P7.3, <a id="p7-4"></a>P7.4 | theory.md §8 | eval.ts `box`; where it computes later: `refire`, which every eliminator tries on a box made in another branch (`madeElsewhere`) | cube.rs `mk_box`; before the parts are made, `eval_cube` |
 | <a id="p7-e"></a>P7.e | theory.md §8 | check.ts `infer`, the arm at Cap, with `composite` | check.rs `infer_cube`, the arm at `cap` |
 | <a id="p7-5"></a>P7.5, <a id="p7-6"></a>P7.6, <a id="p7-beta"></a>P7.β | theory.md §8 | eval.ts `capOf`; on a stuck value, later: `frameFires` | cube.rs `cap`; before the parts are made, `eval_cube` |
 | <a id="p7-eta"></a>P7.η | theory.md §8 | conv.ts `convStep`, the arm at Neu, with universe.ts `compositeHead` | conv.rs `eta`, the arm at a composite type |

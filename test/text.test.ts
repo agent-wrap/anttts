@@ -130,4 +130,43 @@ throughPair = λ e n. coe 0 1 (z. Helix e (hcom 0 1 (S¹ × S¹) [z = 0 ↦ _. r
       expect(nf.ok ? null : nf.message).toBeNull();
     }
   });
+
+  test("a vin or a box made at a generic dimension is computed where η reads it under a face", () => {
+    // conv's η at a V type (and at a composite) compares again under r = 0 (each tube's face),
+    // where the values made at the generic dimension must compute before they are eliminated
+    const BOOL = `data Bool : Type 0 where
+  true : Bool
+  false : Bool
+`;
+    const vSame = (ty: string, x: string, y: string, defs = "") => load(`${BOOL}${defs}
+IdIsEquiv : Type 0
+IdIsEquiv = (b : ${ty}) → IsContr {0} (Fiber {0} (${ty}) (${ty}) (λ x. x) b)
+
+idEquiv : IdIsEquiv → Equiv {0} (${ty}) (${ty})
+idEquiv = λ c. record { 0 = λ x. x; 1 = c }
+
+same : (c : IdIsEquiv) (f g : ${ty}) (j : 𝕀) → Path (V j (${ty}) (${ty}) (idEquiv c)) (vin j (${ty}) (${ty}) (idEquiv c) f f) (vin j (${ty}) (${ty}) (idEquiv c) ${x} ${x})
+same = λ c f g (j : 𝕀). ⟨_⟩ vin j (${ty}) (${ty}) (idEquiv c) ${y} ${y}
+`).error?.kind ?? "ok";
+    const rec = `
+record Wrap : Type 0 where
+  T : Bool
+`;
+    // application, projection and @ at A
+    expect(vSame("Bool → Bool", "f", "f")).toBe("ok");
+    expect(vSame("Wrap", "f", "f", rec)).toBe("ok");
+    expect(vSame("Path Bool true true", "f", "f")).toBe("ok");
+    expect(vSame("Bool → Bool", "g", "f")).toBe("BoundaryMismatch");
+    expect(vSame("Wrap", "g", "f", rec)).toBe("BoundaryMismatch");
+    expect(vSame("Path Bool true true", "g", "f")).toBe("BoundaryMismatch");
+    const boxSame = (x: string) => load(`${BOOL}
+F : Type 0
+F = Bool → Bool
+
+same : (f g : F) (i : 𝕀) → Path (hcom 0 1 (Type 0) [i = 0 ↦ z. F] F) (box 0 1 F [i = 0 ↦ (z. F) f] f) (box 0 1 F [i = 0 ↦ (z. F) ${x}] ${x})
+same = λ f g (i : 𝕀). ⟨_⟩ box 0 1 F [i = 0 ↦ (z. F) f] f
+`).error?.kind ?? "ok";
+    expect(boxSame("f")).toBe("ok");
+    expect(boxSame("g")).toBe("BoundaryMismatch");
+  });
 });

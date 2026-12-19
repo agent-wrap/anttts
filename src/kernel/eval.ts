@@ -400,9 +400,20 @@ export function apply(g: Globals, f: Val, a: Val): Val {
       return saturate(g, { ...w, args: [...w.args, a] });
     case "Split":
       return intoSplit(w, (x) => apply(g, x, a));
-    default:
-      return internal(`application of a ${w.tag}`);
+    default: {
+      const again = madeElsewhere(g, w);
+      return again !== null ? apply(g, again, a) : internal(`application of a ${w.tag}`);
+    }
   }
+}
+
+/**
+ * A vin or a box made in another branch, such as at a generic dimension and
+ * then read under a face, may compute here; any eliminator tries this before
+ * it gives up.
+ */
+function madeElsewhere(g: Globals, w: Val): Val | null {
+  return w.tag === "Box" || w.tag === "VIn" ? refire(g, w) : null;
 }
 
 export function applyAll(g: Globals, f: Val, args: readonly Val[]): Val {
@@ -424,8 +435,10 @@ export function proj(g: Globals, r: Val, field: string): Val {
       return onGlued(g, w, { tag: "Proj", field });
     case "Split":
       return intoSplit(w, (x) => proj(g, x, field));
-    default:
-      return internal(`projection from a ${w.tag}`);
+    default: {
+      const again = madeElsewhere(g, w);
+      return again !== null ? proj(g, again, field) : internal(`projection from a ${w.tag}`);
+    }
   }
 }
 
@@ -482,8 +495,10 @@ export function extApp(g: Globals, e: Val, dims: readonly Val[], known: ExtVal |
     }
     case "Split":
       return intoSplit(w, (x) => extApp(g, x, dims, known));
-    default:
-      return internal(`@ on a ${w.tag}`);
+    default: {
+      const again = madeElsewhere(g, w);
+      return again !== null ? extApp(g, again, dims, known) : internal(`@ on a ${w.tag}`);
+    }
   }
 }
 
@@ -511,8 +526,10 @@ export function outS(g: Globals, t: Val, sub: SubVal | null): Val {
       return onGlued(g, w, { tag: "OutS", sub });
     case "Split":
       return intoSplit(w, (x) => outS(g, x, sub));
-    default:
-      return internal(`out_s of a ${w.tag}`);
+    default: {
+      const again = madeElsewhere(g, w);
+      return again !== null ? outS(g, again, sub) : internal(`out_s of a ${w.tag}`);
+    }
   }
 }
 
@@ -659,8 +676,7 @@ export function vproj(g: Globals, r: Val, a: Later, b: Val, e: Later, x: Val): V
   if (dimEq(g, r, I1)) return x;
   if (dimEq(g, r, I0)) return equivApp(g, e(), x);
   const w = force(x);
-  // a vin or a box made in another branch may compute here
-  const again = w.tag === "Box" || w.tag === "VIn" ? refire(g, w) : null;
+  const again = madeElsewhere(g, w);
   if (again !== null) return vproj(g, r, a, b, e, again);
   const frame: Frame = { tag: "VProj", r, a, b, e };
   switch (w.tag) {
@@ -691,8 +707,7 @@ export function capOf(g: Globals, r: Val, s: Val, type: Val, tubes: readonly Tub
   if (dimEq(g, r, s)) return x;
   for (const t of tubes) if (holds(g.branch, t.cof)) return coe(g, s, r, { name: t.name, at: t.body }, x);
   const w = force(x);
-  // a vin or a box made in another branch may compute here
-  const again = w.tag === "Box" || w.tag === "VIn" ? refire(g, w) : null;
+  const again = madeElsewhere(g, w);
   if (again !== null) return capOf(g, r, s, type, tubes, again);
   const frame: Frame = { tag: "Cap", r, s, type, tubes };
   switch (w.tag) {
