@@ -22,7 +22,7 @@
 import type { Level } from "../kernel/level.ts";
 import { Cursor, refuse, Writer } from "./bytes.ts";
 import { sha256, toHex } from "./sha256.ts";
-import { Interner, readRoot, TAG, writeRoot, type RawNode, type StreamScope } from "./stream.ts";
+import { Interner, mk, readRoot, TAG, writeRoot, type RawNode, type StreamScope } from "./stream.ts";
 
 export const MAGIC = "antt stored items 2";
 export const PART_MAGIC = "antt stored items 2, a part";
@@ -347,6 +347,101 @@ export function readMessage(
   }
   c.end();
   return { message, backReferences: roots.reduce((s, n) => s + backRefs(n, interner), 0) };
+}
+
+/**
+ * Encodes a message of §3, the reverse of `readMessage`. `root` may replace
+ * each root first (a round trip through other terms); with the identity a
+ * message read from a file comes back byte for byte, as `readMessage` holds.
+ */
+export function writeMessage(m: Message, root: (n: RawNode) => RawNode = (n) => n, interner = new Interner()): Uint8Array {
+  const w = new Writer();
+  const r = (n: RawNode): void => writeRoot(w, root(n), interner);
+  const tele = (es: readonly Entry[]): void => {
+    w.u32(es.length);
+    for (const e of es) {
+      w.str(e.name);
+      r(e.type);
+    }
+  };
+  switch (m.kind) {
+    case "def iface":
+      w.str(m.sealed ? "antt sealed iface" : "antt def iface");
+      w.u32(m.arity);
+      r(m.type);
+      break;
+    case "symbol iface":
+      w.str("antt symbol iface");
+      w.u32(0);
+      writeRoot(w, mk(TAG.CofType, {}, []), interner);
+      r(m.bound);
+      break;
+    case "def body":
+      w.str("antt def body");
+      r(m.body);
+      break;
+    case "assumed":
+      w.str("antt def assumed");
+      break;
+    case "sealed":
+      w.str("antt def sealed");
+      break;
+    case "symbol":
+      w.str("antt def symbol");
+      break;
+    case "record":
+      w.str("antt record decl");
+      w.str(m.name);
+      w.u32(m.arity);
+      w.level(m.universe);
+      r(m.formation);
+      tele(m.params);
+      tele(m.fields);
+      break;
+    case "data":
+      w.str("antt data decl");
+      w.u32(m.arity);
+      w.level(m.universe);
+      w.u32(m.sorts.length);
+      for (const s of m.sorts) {
+        w.str(s.name);
+        w.u32(s.indices);
+        r(s.formation);
+        r(s.elim);
+      }
+      w.u32(m.cons.length);
+      for (const c of m.cons) {
+        w.str(c.name);
+        w.u32(c.sort);
+        w.u32(c.dims);
+        r(c.ctorTy);
+        r(c.ctorTm);
+        if (c.dims > 0) {
+          w.u32(c.faces.length);
+          for (const f of c.faces) {
+            if (f.eq.tag === "end") {
+              w.u32(0);
+              w.u32(f.eq.dim);
+              w.u32(f.eq.end);
+            } else {
+              w.u32(1);
+              w.u32(f.eq.lo);
+              w.u32(f.eq.hi);
+            }
+            r(f.term);
+          }
+        }
+        r(c.iotaLhs);
+        r(c.iotaRhs);
+      }
+      break;
+  }
+  return w.result();
+}
+
+/** The digest of a message, as `antt_text::digest` makes it: the SHA-256 of its bytes, in hexadecimal. */
+export function messageDigest(m: Message, root?: (n: RawNode) => RawNode, interner?: Interner): string {
+  return toHex(sha256(writeMessage(m, root, interner)));
 }
 
 /** Reads a whole file of a session. Throws FormatError at the first thing that is not as the format says. */

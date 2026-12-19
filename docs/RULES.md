@@ -195,3 +195,18 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 |---|---|---|---|
 | <a id="d1"></a>D1, <a id="d2"></a>D2, <a id="d3"></a>D3, <a id="d4"></a>D4, <a id="d5"></a>D5, <a id="d6"></a>D6, <a id="d7"></a>D7, <a id="d8"></a>D8, <a id="d9"></a>D9, <a id="d10"></a>D10, <a id="d11"></a>D11, <a id="d12"></a>D12, <a id="d13"></a>D13, <a id="d14"></a>D14, <a id="d15"></a>D15, <a id="d16"></a>D16, <a id="d17"></a>D17, <a id="d18"></a>D18, <a id="d19"></a>D19, <a id="d20"></a>D20, <a id="d21"></a>D21, <a id="d22"></a>D22, <a id="d23"></a>D23, <a id="d25"></a>D25, <a id="d26"></a>D26 | theory.md §12 | at the rows that each names | at the rows that each names |
 | <a id="d24"></a>D24 | theory.md §12 | kernel.ts `Kernel` (the option `stepLimit`); globals.ts `tick` | limit.rs `Meter`, `limit`; door.rs `task` |
+
+## Terms: the kernel's terms are AnTT's
+
+Three checks compare the kernel's terms with AnTT's, judged by AnTT's own digests (`docs/export-format.md` §3 in the AnTT repository) and its own sources. They are in `test/terms.ts` and `test/grammar.ts`, and `test/terms.test.ts` runs each one where its input is found.
+
+| check | what it compares | result |
+|---|---|---|
+| the standard library | every message of an export of it: its roots read into the kernel's terms (export/convert.ts `ToTerm`), written back (`termToRaw`, export/file.ts `writeMessage`) and hashed (`messageDigest`), against the digest in the file | 6,455 items, 12,850 of 12,850 messages equal, data declarations with their eliminators included |
+| AnTT's fixtures | the terms that this repository's reader (`src/text`) makes of each fixture, encoded as AnTT's messages (export/encode.ts), against AnTT's export of the same text by `antt-export`. A reject fixture is cut before the declaration that the reader refuses | 1,116 accept texts and 621 reject prefixes; 8,562 items, 15,190 of 15,190 messages equal |
+| the grammar | the variants of `Node` in `kernels/judge/src/term.rs` against the tags of term.ts: each child, and how many variables AnTT's `binds()` binds over it, against `subterms`; the wire tags and ↑ marks of `export-format.md` §2 against stream.ts `TAG` and `bound`; the class of each place in `docs/kernel/raw-terms.md` §3 against what `walk` accepts there | 52 nodes, 48 tags, 101 children, 53 wire tags, 87 places: no difference |
+
+The differences in the grammar, each with its reason in `test/grammar.ts`: AnTT's native literals (`Nat`, `Big`, `Char`, `Str`) have no term here, and the export reader refuses them; `Moved`, `Delay`, `Later` and `Prim` are the judge's store's own and are never read from a frame; our `Meta` is refused by `walk` (`MetaInKernel`). AnTT's store keeps `App` as a spine of arguments, and ours takes one argument; on the wire both write one argument for each `App`.
+
+    ANTT_STD_EXPORT=/tmp/antt-std.export bun test test/terms.test.ts
+    bun run test/terms.ts --std=/tmp/antt-std.export --fixtures --grammar
