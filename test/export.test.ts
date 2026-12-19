@@ -247,3 +247,17 @@ describe.skipIf(!haveVectors)("the vectors of crates/antt-export", () => {
     expect(() => readMessage(new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 0x61]), new NameTable(), "x")).toThrow(FormatError);
   });
 });
+
+// AnTT's standard library, exported by `antt-export -o FILE lib/src` in the reference repository.
+const STD = process.env["ANTT_STD_EXPORT"];
+
+describe.skipIf(STD === undefined || !existsSync(STD))("an export of AnTT's standard library (ANTT_STD_EXPORT)", () => {
+  test("every item is admitted, and the axioms are the two that the file declares", () => {
+    const file = readExport(new Uint8Array(readFileSync(STD ?? "")));
+    const assumed = file.items.filter((it) => it.admission === 2).map((it) => it.name);
+    expect(assumed).toEqual(["Prim.Axiom.lem", "Prim.Axiom.ac"]);
+    const result = loadExport(new Kernel(), file);
+    expect(result.error).toBeNull();
+    expect(result.builtins.length + result.helpers.length + result.admitted.length).toBe(file.items.length);
+  }, 300_000);
+});

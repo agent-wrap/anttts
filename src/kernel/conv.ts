@@ -56,6 +56,35 @@ export function underCof(g: Globals, phi: Val, f: () => boolean): boolean {
   return clauses(g, g.branch, phi).every((c) => g.withBranch(c.branch, f));
 }
 
+/**
+ * Whether two values are one value without computing anything: the same
+ * object, one variable, or closures of one term in one environment (AnTT's
+ * `same`, which its hash-consed values give for free). Such values are equal
+ * in every branch, so conversion answers yes at once instead of comparing
+ * the closures' bodies again. Environments are looked at only shallowly.
+ */
+function same(a: Val, b: Val, deep = true): boolean {
+  if (a === b) return true;
+  if (a.tag === "Thunk" || b.tag === "Thunk") return false;
+  if (a.tag === "Neu" && b.tag === "Neu") {
+    return a.head.tag === "Var" && b.head.tag === "Var" && a.head.level === b.head.level && a.spine.length === 0 && b.spine.length === 0;
+  }
+  if (!deep) return false;
+  if ((a.tag === "Lam" && b.tag === "Lam") || (a.tag === "ELam" && b.tag === "ELam")) {
+    const x = a.body;
+    const y = b.body;
+    if (x.tag !== "Term" || y.tag !== "Term" || x.body !== y.body) return false;
+    if (a.tag === "Lam" && b.tag === "Lam" && a.sort !== b.sort && (a.sort.tag === "Prf" || a.sort.tag !== b.sort.tag)) return false;
+    const lx = x.scope.levels;
+    const ly = y.scope.levels;
+    if (lx !== ly && (lx === null || ly === null || !levelsEq(lx, ly))) return false;
+    const ex = x.scope.env;
+    const ey = y.scope.env;
+    return ex.length === ey.length && ex.every((v, k) => same(v, at(ey, k), false));
+  }
+  return false;
+}
+
 /** Two dimensions are equal in the branch when they have one representative. */
 export function dimEq(g: Globals, r: Val, s: Val): boolean {
   return g.branch.find(dimKey(r)) === g.branch.find(dimKey(s));
@@ -77,6 +106,7 @@ export function conv(g: Globals, depth: number, ty: Val, a: Val, b: Val): boolea
   // that a long chain such as a large numeral does not exhaust the stack.
   let next: Step = { ty, a, b };
   for (;;) {
+    if (same(force(next.a), force(next.b))) return true;
     const r = convStep(g, depth, next.ty, next.a, next.b);
     if (typeof r === "boolean") return r;
     next = r;
@@ -150,6 +180,7 @@ function convStep(g: Globals, depth: number, ty: Val, a: Val, b: Val): boolean |
 /** A ≡ B as types (or pretypes, or binder sorts). */
 export function convTy(g: Globals, depth: number, a: Val, b: Val): boolean {
   g.tick();
+  if (same(force(a), force(b))) return true;
   const pair = unfold(g, depth, a, b);
   if (pair === true) return true;
   const [x, y] = pair;

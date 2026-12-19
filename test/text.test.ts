@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Kernel } from "../src/kernel/kernel.ts";
+import { normalForm } from "../src/text/normal.ts";
 import { Session } from "../src/text/session.ts";
 
 const load = (src: string) => new Session(new Kernel()).load(src);
@@ -10,6 +11,16 @@ const NAT = `data ℕ : Type 0 where
 
 add : ℕ → ℕ → ℕ
 add = λ m n. elim ℕ {0} (λ _. ℕ) n (λ _ r. suc r) m
+`;
+
+// a family over the circle whose fibre along loop is a V type, as std's Helix
+const HELIX = `${NAT}
+data S¹ : Type 0 where
+  base : S¹
+  loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
+
+Helix : Equiv {0} ℕ ℕ → S¹ → Type 0
+Helix = λ e x. elim S¹ {1} (λ _. Type 0) ℕ (⟨i⟩ V i ℕ ℕ e) x
 `;
 
 describe("reader", () => {
@@ -64,5 +75,47 @@ bad = Type 0
 `);
     expect(o.error?.kind).toBe("TypeMismatch");
     expect(o.error?.definition).toBe("bad");
+  });
+
+  test("coe along a line of V types that a path constructor gives, also where the constructor computes", () => {
+    // Helix (loop z) is V z ℕ ℕ e; at z = 0 loop 0 is base and Helix base is ℕ, but HV3 reads e there
+    const o = load(`${HELIX}
+forth : (e : Equiv {0} ℕ ℕ) (n : ℕ) → Path ℕ (coe 0 1 (z. Helix e (loop z)) n) (e.0 n)
+forth = λ e n. ⟨_⟩ e.0 n
+
+back : Equiv {0} ℕ ℕ → ℕ → ℕ
+back = λ e n. coe 1 0 (z. Helix e (loop z)) n
+
+part : (e : Equiv {0} ℕ ℕ) (j : 𝕀) → ℕ → Helix e (loop j)
+part = λ e (j : 𝕀) n. coe 0 j (z. Helix e (loop z)) n
+`);
+    expect(o.error?.message ?? null).toBeNull();
+    const wrong = load(`${HELIX}
+same : (e : Equiv {0} ℕ ℕ) (n : ℕ) → Path ℕ (coe 0 1 (z. Helix e (loop z)) n) n
+same = λ e n. ⟨_⟩ n
+`);
+    expect(wrong.error?.kind).toBe("BoundaryMismatch");
+  });
+
+  test("coe along a line of composites whose hcom computes at an end", () => {
+    // at z = 0 the hcom in S¹ (and, through a record, its first field) is base, and Helix base is ℕ
+    const src = `${HELIX}
+twice : (e : Equiv {0} ℕ ℕ) → ℕ → ℕ
+twice = λ e n. coe 0 1 (z. Helix e (hcom 0 1 S¹ [z = 0 ↦ _. base | z = 1 ↦ j. loop j] (loop z))) n
+
+twiceBack : (e : Equiv {0} ℕ ℕ) → ℕ → ℕ
+twiceBack = λ e n. coe 1 0 (z. Helix e (hcom 0 1 S¹ [z = 0 ↦ _. base | z = 1 ↦ j. loop j] (loop z))) n
+
+throughPair : (e : Equiv {0} ℕ ℕ) → ℕ → ℕ
+throughPair = λ e n. coe 0 1 (z. Helix e (hcom 0 1 (S¹ × S¹) [z = 0 ↦ _. record {0 = base; 1 = base} | z = 1 ↦ j. record {0 = loop j; 1 = base}] (record {0 = loop z; 1 = base})).0) n
+`;
+    const kernel = new Kernel();
+    const o = new Session(kernel).load(src);
+    expect(o.error?.message ?? null).toBeNull();
+    // the normal forms compute the coercions, which read each composite's parts at both ends
+    for (const name of ["twice", "twiceBack", "throughPair"]) {
+      const nf = normalForm(kernel, name);
+      expect(nf.ok ? null : nf.message).toBeNull();
+    }
   });
 });

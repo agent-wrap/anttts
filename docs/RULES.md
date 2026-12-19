@@ -23,7 +23,7 @@ Every id has its own anchor, `<a id="…">`, so that a link stays correct when a
 - **TypeScript**: the file in `src/kernel/` and the function. "stage N, not yet written" marks a rule of a later stage of this kernel: 2 is the interval, cofibrations, extension types, sealed definitions and symbols; 3 is higher inductive types; 4 is `coe` and `hcom`, including at data types; 5 is V types and composites.
 - **Rust**: where AnTT's own judge states the row.
 
-This kernel states only the rules. AnTT's judge also has *devices* that make it fast: lowered code and a register machine, memo tables, attempts, rent and drafts (`docs/kernel/judge.md`, "The devices"). This kernel has none of them. Where the Rust column names a device (for example "in code: code.rs …"), the TypeScript column has no counterpart.
+This kernel states only the rules. AnTT's judge also has *devices* that make it fast: lowered code and a register machine, memo tables, attempts, rent and drafts (`docs/kernel/judge.md`, "The devices"). This kernel has only one of them: conversion first asks whether the two values are one value, the same object or closures of one term in one environment (conv.ts `same`). AnTT gets that test from its hash-consed values (conv.rs `same`); without it, a check that compares two copies of a large eliminator's methods does not end in practice. Where the Rust column names another device (for example "in code: code.rs …"), the TypeScript column has no counterpart.
 
 ## Rules that have no row in the theory
 
@@ -144,9 +144,9 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="m3"></a>M3 | theory-data.md §14 | no code: notation | none: notation |
 | <a id="eq1"></a>EQ1, <a id="eq2"></a>EQ2, <a id="eq3"></a>EQ3 | theory-universe.md §15 | prelude.ts `PRELUDE`, `installPrelude`; the fiber again in universe.ts `coeV` | text.rs `BUILT_IN`; kan.rs `equiv_type`; the fiber again in `CoeVAlong` |
 | <a id="hv1"></a>HV1 | theory-universe.md §15 | universe.ts `hcomV`, chosen by kan.ts `hcomStep`, the arm at VTy | kan.rs `HComV` |
-| <a id="hv2"></a>HV2, <a id="hv3"></a>HV3, <a id="15-4"></a>15.4 | theory-universe.md §15 | universe.ts `coeV`, with `unwrapPath`, `vAt`; chosen by kan.ts `coeStep`, the arm at VTy | kan.rs `CoeVAcross`; `CoeVAlong`, `CoeVToOne`; chosen by `compute_coe`, the arm at a V type |
+| <a id="hv2"></a>HV2, <a id="hv3"></a>HV3, <a id="15-4"></a>15.4 | theory-universe.md §15 | universe.ts `coeV`, with `vAt`: A, B and e read at the line's fresh dimension and substituted (subst.ts `dimSubst`); chosen by kan.ts `coeStep`, the arm at VTy | kan.rs `CoeVAcross`; `CoeVAlong`, `CoeVToOne`; chosen by `compute_coe`, the arm at a V type |
 | <a id="hu1"></a>HU1 | theory-universe.md §16 | universe.ts `hcomComposite`, chosen by kan.ts `hcomStep`, the arm at Neu | kan.rs `HComComposite` |
-| <a id="hu2"></a>HU2, <a id="16-2"></a>16.2, <a id="16-3"></a>16.3 | theory-universe.md §16 | universe.ts `coeComposite`, `forAll`, `compositeAt`; chosen by kan.ts `coeStep`, the arm at Neu | kan.rs `CoeComposite`, with its arguments from `compute_coe`, the arm at a composite type; cof.rs `for_all` |
+| <a id="hu2"></a>HU2, <a id="16-2"></a>16.2, <a id="16-3"></a>16.3 | theory-universe.md §16 | universe.ts `coeComposite`, `forAll`, `compositeAt`: the parts read at the line's fresh dimension and substituted (subst.ts `dimSubst`); chosen by kan.ts `coeStep`, the arm at Neu | kan.rs `CoeComposite`, with its arguments from `compute_coe`, the arm at a composite type; cof.rs `for_all` |
 
 ## Sections 17 to 21, and Δ3, Δ4
 

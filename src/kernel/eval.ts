@@ -239,7 +239,6 @@ export function refire(g: Globals, w: Val): Val | null {
   if (w.tag === "Split") return pickFace(g, w.faces);
   if (w.tag === "Con" && w.path !== undefined) return pickFace(g, w.path.faces);
   if (w.tag === "VTy" || w.tag === "VIn") {
-    if (g.openKan && w.tag === "VTy") return null;
     if (dimEq(g, w.r, I0)) return w.tag === "VTy" ? w.a() : w.u();
     if (dimEq(g, w.r, I1)) return w.tag === "VTy" ? w.b : w.v;
     return null;
@@ -252,8 +251,7 @@ export function refire(g: Globals, w: Val): Val | null {
   if (isKanHead(w.head) && w.head.memo.branch !== g.branch) {
     const next = kanStep(g, w.head);
     if (next !== null) return w.spine.reduce((acc, fr) => elimFrame(g, acc, fr), next);
-    // a step refused only because the Kan types were kept open is tried again
-    if (!g.openKan) w.head.memo.branch = g.branch;
+    w.head.memo.branch = g.branch;
   }
   for (let k = 0; k < w.spine.length; k++) {
     const f = at(w.spine, k);
@@ -472,10 +470,9 @@ export function extApp(g: Globals, e: Val, dims: readonly Val[], known: ExtVal |
       return b ?? grow(w, { tag: "ExtApp", dims, ext: e2 });
     }
     case "Glued": {
-      // the boundary from the definition's type, so that the definition is not unfolded where a face holds;
-      // not while a V type or a composite is read for its parts, which the boundary would hide
+      // the boundary from the definition's type, so that the definition is not unfolded where a face holds
       let e2 = known;
-      if (e2 === null && !g.openKan) {
+      if (e2 === null) {
         const ty = gluedType(g, w);
         const ext = ty === null ? null : whnf(g, ty);
         e2 = ext?.tag === "ExtTy" ? ext : null;
@@ -639,8 +636,8 @@ const I1: Val = { tag: "I1" };
 
 /** V r A B e: A where r = 0, B where r = 1, else the V type. */
 export function vType(g: Globals, r: Val, a: Later, b: Val, e: Later): Val {
-  if (!g.openKan && dimEq(g, r, I0)) return a();
-  if (!g.openKan && dimEq(g, r, I1)) return b;
+  if (dimEq(g, r, I0)) return a();
+  if (dimEq(g, r, I1)) return b;
   return { tag: "VTy", r, a, b, e };
 }
 

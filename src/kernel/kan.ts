@@ -65,7 +65,7 @@ function freshDim(g: Globals): Val {
 type Unmemo<H> = H extends unknown ? Omit<H, "memo"> : never;
 
 function neutral(g: Globals, head: Unmemo<KanHead>): Val {
-  return { tag: "Neu", head: { ...head, memo: { branch: g.openKan ? null : g.branch } } as Head, spine: [] };
+  return { tag: "Neu", head: { ...head, memo: { branch: g.branch } } as Head, spine: [] };
 }
 
 /** What a Kan head computes to in the current branch, or `null` if it still does not. */
@@ -147,7 +147,7 @@ export function coeStep(g: Globals, r: Val, s: Val, line: Line, arg: Val): Val |
     case "Type":
       return arg;
     case "VTy":
-      return coeV(g, r, s, line, arg, ty, z);
+      return coeV(g, r, s, arg, ty, z);
     case "Neu": {
       const head = compositeHead(g, ty);
       return head === null ? null : coeComposite(g, r, s, line, arg, head, z);
@@ -404,8 +404,6 @@ export function com(g: Globals, r: Val, s: Val, line: Line, tubes: readonly Tube
 
 export function hcomStep(g: Globals, r: Val, s: Val, type: Val, tubes: readonly Tube[], cap: Val): Val | null {
   g.tick();
-  // a composite read for its parts stays whole, even where it would compute
-  if (g.openKan && whnf(g, type).tag === "Type") return null;
   if (dimEq(g, r, s)) return cap;
   for (const t of tubes) if (holds(g.branch, t.cof)) return t.body(s);
   const ty = whnf(g, type);

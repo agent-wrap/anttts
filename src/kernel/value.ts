@@ -91,7 +91,7 @@ export interface Tube {
  * unstable, so a stronger branch may let them compute).
  */
 export interface KanMemo {
-  /** `null` when the operation was made with the Kan types kept open, so it was not really tried. */
+  /** `null` when the operation was not tried yet (a composite's parts, substituted). */
   branch: Branch | null;
 }
 

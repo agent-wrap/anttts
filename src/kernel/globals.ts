@@ -141,12 +141,6 @@ export class Globals implements SymbolTable {
   stepLimit: number;
   /** The cofibration that the judgment under way stands under. */
   branch: Branch = Branch.EMPTY;
-  /**
-   * Set while the Kan rules at V types and composites read the parts of a
-   * line of them at a dimension: V types and composites are then kept whole
-   * at their ends, so that their parts can be read there.
-   */
-  openKan = false;
   /** The last level given to a fresh dimension (negative: no context has it). */
   private lastFresh = 0;
 

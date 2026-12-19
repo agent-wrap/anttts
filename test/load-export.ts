@@ -34,7 +34,8 @@ try {
 }
 const t1 = performance.now();
 console.log(`header: build ${JSON.stringify(file.header.build)}; clean ${file.header.clean}; ${file.header.count} items`);
-console.log(`how: ${file.header.how}`);
+const how = file.header.how.split("\n");
+console.log(`how: ${how[0]}${how.length > 1 ? ` (and ${how.length - 1} more lines)` : ""}`);
 const assumed = file.items.filter((it) => it.admission === 2).map((it) => it.name);
 const trusted = file.items.filter((it) => it.admission === 3).map((it) => it.name);
 console.log(`read in ${(t1 - t0).toFixed(0)} ms: every digest matches; ${file.backReferences} back-references; assumed: ${assumed.join(", ") || "none"}; on trust: ${trusted.length}`);

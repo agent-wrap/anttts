@@ -8,17 +8,18 @@
  * whose head is that hcom. Its elements are boxes.
  *
  * The rules read the parts of the line's type at several dimensions: the
- * V type's A, B and e, or the composite's ends, tubes and cap. At a
- * dimension where the V type or the composite computes, its parts are read
- * with the Kan types kept whole (`openKan`).
+ * V type's A, B and e, or the composite's ends, tubes and cap. They are read
+ * once, at the line's fresh dimension z, and substituted for each other
+ * dimension (subst.ts), as AnTT does: at a dimension where the V type or the
+ * composite computes, the line itself no longer shows them.
  */
 
 import { at, internal } from "./error.ts";
-import { holds } from "./cof.ts";
 import { dimEq } from "./conv.ts";
 import { apply, applyAll, box, capOf, defValue, equivApp, extApp, force, later, proj, vin, vproj, whnf } from "./eval.ts";
 import type { Globals } from "./globals.ts";
 import { levelConst } from "./level.ts";
+import { dimSubst } from "./subst.ts";
 import { coe, com, hcom } from "./kan.ts";
 import { fn, type Head, type Line, type Tube, type Val } from "./value.ts";
 
@@ -35,92 +36,25 @@ export function compositeHead(g: Globals, v: Val): HComHead | null {
   return whnf(g, v.head.type).tag === "Type" ? v.head : null;
 }
 
-/** `f()` with V types and composites kept whole at their ends. */
-function open<T>(g: Globals, f: () => T): T {
-  const saved = g.openKan;
-  g.openKan = true;
-  try {
-    return f();
-  } finally {
-    g.openKan = saved;
-  }
+/** The line's V type at its fresh dimension z, with z substituted by w: its parts at w. */
+function vAt(g: Globals, generic: VTyVal, z: Val, w: Val): VTyVal {
+  const sub = dimSubst(g, z, w);
+  return { tag: "VTy", r: sub.val(generic.r), a: () => sub.val(generic.a()), b: sub.val(generic.b), e: () => sub.val(generic.e()) };
 }
 
-/** How a V type or a composite kept whole computes: to A or B, to its cap, or to its tube k. */
-type Unwrap = "a" | "b" | "cap" | number;
-
-/** The step by which `v`, kept whole, computes in the current branch, and what it computes to; `null` if it does not. Call under `open`. */
-function unwrapStep(g: Globals, v: Val): readonly [Unwrap, Val] | null {
-  if (v.tag === "VTy") {
-    if (dimEq(g, v.r, I0)) return ["a", v.a()];
-    if (dimEq(g, v.r, I1)) return ["b", v.b];
-    return null;
-  }
-  const h = compositeHead(g, v);
-  if (h === null) return null;
-  if (dimEq(g, h.r, h.s)) return ["cap", h.cap];
-  const k = h.tubes.findIndex((t) => holds(g.branch, t.cof));
-  return k < 0 ? null : [k, at(h.tubes, k).body(h.s)];
+/** The line's composite at its fresh dimension z, with z substituted by w: its parts at w. */
+function compositeAt(g: Globals, generic: HComHead, z: Val, w: Val): HComHead {
+  const sub = dimSubst(g, z, w);
+  return {
+    tag: "HCom",
+    r: sub.val(generic.r),
+    s: sub.val(generic.s),
+    type: generic.type,
+    tubes: generic.tubes.map(sub.tube),
+    cap: sub.val(generic.cap),
+    memo: { branch: null },
+  };
 }
-
-/**
- * The steps by which the line's type at the fresh dimension z computes,
- * read with the Kan types kept whole. A step at z is one at every w, as a
- * substitution keeps what holds; so following the same steps at w gives the
- * line's V type or composite there with its parts, also where it computes.
- */
-function unwrapPath(g: Globals, line: Line, z: Val): Unwrap[] {
-  return open(g, () => {
-    const steps: Unwrap[] = [];
-    let v = whnf(g, line.at(z));
-    for (let s = unwrapStep(g, v); s !== null; s = unwrapStep(g, v)) {
-      steps.push(s[0]);
-      v = whnf(g, s[1]);
-    }
-    return steps;
-  });
-}
-
-/** What `v`, kept whole, computes to by the step, or `null` where that step does not apply. Call under `open`. */
-function applyStep(g: Globals, v: Val, step: Unwrap): Val | null {
-  if (v.tag === "VTy") {
-    if (step === "a" && dimEq(g, v.r, I0)) return v.a();
-    if (step === "b" && dimEq(g, v.r, I1)) return v.b;
-    return null;
-  }
-  const h = compositeHead(g, v);
-  if (h === null) return null;
-  if (step === "cap") return dimEq(g, h.r, h.s) ? h.cap : null;
-  if (typeof step !== "number") return null;
-  const t = h.tubes[step];
-  return t !== undefined && holds(g.branch, t.cof) ? t.body(h.s) : null;
-}
-
-/** The line's type at w, kept whole, after the steps. */
-function follow(g: Globals, line: Line, w: Val, steps: readonly Unwrap[]): Val {
-  return open(g, () => {
-    let v = whnf(g, line.at(w));
-    for (const step of steps) {
-      const next = applyStep(g, v, step);
-      if (next === null) return internal("a line of types computes at one of its dimensions in another way than at a fresh one");
-      v = whnf(g, next);
-    }
-    return v;
-  });
-}
-
-/** The V type of a line at w, with its parts. */
-function vAt(g: Globals, line: Line, steps: readonly Unwrap[], w: Val): VTyVal {
-  const v = follow(g, line, w, steps);
-  return v.tag === "VTy" ? v : internal(`a line of V types is a ${v.tag} at one of its dimensions`);
-}
-
-/** The composite of a line at w, with its parts. */
-function compositeAt(g: Globals, line: Line, steps: readonly Unwrap[], w: Val): HComHead {
-  const v = follow(g, line, w, steps);
-  return compositeHead(g, v) ?? internal(`a line of composites is a ${v.tag} at one of its dimensions`);
-}
-
 const renamed = (tubes: readonly Tube[], name: string): Tube[] => tubes.map((t) => ({ cof: t.cof, name, body: t.body }));
 
 // ---------------------------------------------------------------- V
@@ -144,9 +78,8 @@ export function hcomV(g: Globals, r: Val, s: Val, ty: VTyVal, tubes: readonly Tu
 }
 
 /** coe r s along a line of V types; `generic` is its type at the fresh dimension `z` (15.4: along when the V type's dimension is z). */
-export function coeV(g: Globals, r: Val, s: Val, line: Line, u: Val, generic: VTyVal, z: Val): Val {
-  const steps = unwrapPath(g, line, z);
-  const parts = (w: Val): VTyVal => vAt(g, line, steps, w);
+export function coeV(g: Globals, r: Val, s: Val, u: Val, generic: VTyVal, z: Val): Val {
+  const parts = (w: Val): VTyVal => vAt(g, generic, z, w);
   const lineB = (name: string): Line => ({ name, at: (w) => parts(w).b });
   const lineA = (name: string): Line => ({ name, at: (w) => parts(w).a() });
   if (!dimEq(g, generic.r, z)) {
@@ -242,8 +175,7 @@ export function forAll(g: Globals, phi: Val, x: Val): Val {
 
 /** HU2: coe r r' along a line of composites (theory-universe.md 16.3); `generic` is its composite at the fresh dimension `z`. */
 export function coeComposite(g: Globals, r: Val, r2: Val, line: Line, m: Val, generic: HComHead, z: Val): Val {
-  const steps = unwrapPath(g, line, z);
-  const parts = (w: Val): HComHead => compositeAt(g, line, steps, w);
+  const parts = (w: Val): HComHead => compositeAt(g, generic, z, w);
   const lineA: Line = { name: line.name, at: (w) => parts(w).cap };
   const tubeAt = (k: number, w: Val): Line => {
     const t = at(parts(w).tubes, k);
