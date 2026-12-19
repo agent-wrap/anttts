@@ -117,11 +117,11 @@ $ PORT=3017 bun run serve
 $ bun install
 $ bun run check        # tsc, strict
 $ bun test
- 72 pass
+ 80 pass
  1 skip
  0 fail
- 295 expect() calls
-Ran 73 tests across 5 files.
+ 397 expect() calls
+Ran 81 tests across 8 files. [9.74s]
 $ bun run trusted-lines
 ...
   total                       4536 code lines  (5762 lines)
