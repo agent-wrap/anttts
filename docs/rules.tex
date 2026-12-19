@@ -963,7 +963,10 @@ $J$ may be any form (J1 to J7). The body is an element: no definition's body is 
 \[ \inferrule{(d\,\{\bar u\} : J := t) \in \Sigma \\ \Gamma \isctx}{\Gamma \vdash d\{\bar\ell\} \jeq t\sub{\bar\ell}{\bar u} : J\sub{\bar\ell}{\bar u}} \]
 The kernel keeps a reference to a definition as a \emph{glued} value: the head $d\{\bar\ell\}$ with its
 body beside it. Conversion first compares the heads, and unfolds one side or both only when they differ.
-\src{theory.md \S8, $\Delta$1}{eval.ts \code{defValue}; which side unfolds: conv.ts \code{unfold}}
+At two calls of one definition it first makes an \emph{attempt}: it compares the two spines. The attempt
+gives up after $2^{12}$ steps (or when the attempt around it runs out); then, as after a no, the later definition
+is unfolded. An attempt's no is never the verdict, so giving up changes only the cost, not the relation decided.
+\src{theory.md \S8, $\Delta$1}{eval.ts \code{defValue}; which side unfolds: conv.ts \code{unfold}, after an attempt that gives up after $2^{12}$ steps (globals.ts \code{tick}, error.ts \code{GiveUp})}
 \end{rul}
 
 \begin{rul}{delta5}{$\Delta$5}{outside the theory: axioms}
@@ -1861,7 +1864,7 @@ is $\vin(O.0, P)$ there by P6.4 and H5.2.
 \src{theory-universe.md \S15.3, HV3}{universe.ts \code{coeV}, with \code{vAt}}
 \diff{computes differently}{HV3, K5}{the fiber of HV3 is built at $\cst{Fiber}\{0\}$, whatever $\ell$}{%
 \code{coeV} builds $F_b$ as $\cst{Fiber}\{0\}$ and runs the $\cst{hcom}$ there. K0 and K5 name one place where the
-kernel forgets a level (two V types' equivalences compared at $\cst{Equiv}\{0\}$, conv.ts 249--254); this is a second
+kernel forgets a level (two V types' equivalences compared at $\cst{Equiv}\{0\}$, conv.ts 252--257); this is a second
 place, which the theory does not list. The bodies of the prelude do not mention $\ell$, and $\cst{hcom}$ at a record
 computes field by field, so the result does not depend on the level. Evidence: universe.ts 103--115; prelude.ts 36--48.}\label{diff:hv3}
 \end{rul}
@@ -2407,7 +2410,7 @@ principal's form.
 \code{convFrame} compares two $\vproj$ frames by $r$ alone, two $\cp$ frames by $r$ and $s$ alone, and two $\outs$ frames
 by their tag alone; the frames carry $A$, $B$, $e$, the cap type, the tubes and the subtype, but conversion does not
 read them. AnTT's kernel reads them. Both rely on the argument of K10: equal principals have equal forms, by (U) and
-(E) of K0, so the carried data are equal. This kernel leans on it at three more frames. Evidence: conv.ts 452--457;
+(E) of K0, so the carried data are equal. This kernel leans on it at three more frames. Evidence: conv.ts 468--473;
 value.ts 156--160; check.ts 734--757.}\label{diff:k10}
 \end{rul}
 
@@ -2550,13 +2553,16 @@ where there is one; ``ours'' means AnTT's authors chose it. Each row points to t
 \begin{rul}{d24}{D24}{a decided relation, up to limits}
 \dep{equality is the framework's.}{the kernel decides a relation that is meant to be it (K5), up to eight limits: steps; work that steps do not count; bytes of values held; entries of one table; the stack; ids; the store of raw terms; a refused allocation.}{none named.}
 \src{theory.md \S12, D24}{kernel.ts \code{Kernel} (the option \code{stepLimit}); globals.ts \code{tick}; cof.ts \code{clauses}, \code{split}}
-\diff{other}{D24}{three limits in place of eight; no bound on memory}{%
+\diff{other}{D24}{three limits in place of eight; no bound on memory; no memo tables}{%
 This kernel has three limits: the step limit (\code{stepLimit}, default $5 \times 10^7$, which since commit f0e26b3 also
 counts the work on a hypothesis's clauses), at most $2^{20}$ clauses of one hypothesis (as AnTT's \code{Limit::Rows}), and
 the JavaScript stack (a RangeError becomes ResourceLimit). It has no bound on the bytes of values held, on the
 entries of a table or on the store of raw terms, so a door can run out of memory before a limit stops it. Each
-limit gives ResourceLimit, never a wrong verdict. Evidence: globals.ts 139--154; kernel.ts 93--96, 300--311;
-cof.ts 161--171.}
+limit gives ResourceLimit, never a wrong verdict. This kernel also has none of AnTT's memo tables, so it computes
+again what AnTT computes once: where a term costs $2^n$ without sharing, a text that AnTT admits at once can meet
+the step limit here (for example AnTT's fixture \code{PremisesReadOnAFaceAreMadeThere} with its face $i = 0$
+written $0 = 0$). The budget of a conversion attempt ($2^{12}$ steps, $\Delta$1.2) is no limit: it gives no verdict.
+Evidence: globals.ts 142--158; kernel.ts 93--96, 300--311; cof.ts 161--171; conv.ts 52, 299--321.}
 \end{rul}
 
 \begin{rul}{d25}{D25}{proposition symbols and sealing}
@@ -2584,7 +2590,7 @@ Each row is a red note above, under the rule that it names. The kinds:
 \end{itemize}
 By the argument in each note, no difference makes the kernel accept a term that the theory refuses; the
 argument for Difference~\ref{diff:k10} rests on K0, which AnTT states but does not prove.
-Evidence names lines of \texttt{src/kernel} at commit f0e26b3.
+Evidence names lines of \texttt{src/kernel} at commit e905fa8.
 
 {\small
 \begin{longtable}{@{}r p{2.6cm} p{3.4cm} p{8.6cm}@{}}
