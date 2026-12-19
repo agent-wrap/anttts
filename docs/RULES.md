@@ -136,7 +136,7 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="hpi-2"></a>HΠ.2 | theory.md §8 (the Kan equations) | kan.ts `hcomStep`, the arm at a Π | kan.rs `HComPi`, chosen by `compute_hcom` |
 | <a id="hr-1"></a>HR.1, <a id="m4"></a>M4 | theory.md §8 (the Kan equations) | kan.ts `coeRecord`, with `mcoe` | kan.rs `compute_coe`, the arm at a record type, with `moved_entry`, `push_moved` |
 | <a id="hr-2"></a>HR.2, <a id="m5"></a>M5, <a id="m6"></a>M6 | theory.md §8 (the Kan equations) | kan.ts `hcomRecord`; the marks: `fieldByCom`, used by `hcomPlain` | kan.rs `compute_hcom`, its last arm, with `filler`, `FillHCom`, `FillCom` |
-| <a id="he-1a"></a>HE.1a, <a id="he-1b"></a>HE.1b | theory.md §8 (the Kan equations) | kan.ts `coeExt`, with `cube` | kan.rs `CoeExt`, `CoeExtFree` |
+| <a id="he-1a"></a>HE.1a, <a id="he-1b"></a>HE.1b | theory.md §8 (the Kan equations) | kan.ts `coeExt`, with `cube`; a tube takes its face from the type at r and reads the boundary of the type at y by the face that holds (eval.ts `system`), not by its place, since the type at y may spell its faces otherwise | kan.rs `CoeExt`, `CoeExtFree`; `bdry`: `on_a_face` |
 | <a id="he-2"></a>HE.2 | theory.md §8 (the Kan equations) | kan.ts `hcomStep`, the arm at an extension type | kan.rs `HComExt` |
 | <a id="ht-1"></a>HT.1 | theory.md §8 (the Kan equations) | kan.ts `coeStep`, the arm at a universe | kan.rs `compute_coe`, its first arm; cube.rs `coe` |
 | <a id="ht-2"></a>HT.2 | theory.md §8 (the Kan equations) | kan.ts `hcomStep`: no arm computes at a universe, so the composite stays neutral; universe.ts `compositeHead` | kan.rs `compute_hcom`, at its head |

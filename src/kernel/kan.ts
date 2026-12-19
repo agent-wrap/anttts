@@ -38,6 +38,7 @@ import {
   later,
   pathCon,
   proj,
+  system,
   whnf,
 } from "./eval.ts";
 import type { ConDecl, DataItem, Globals } from "./globals.ts";
@@ -237,11 +238,14 @@ function coeExt(g: Globals, r: Val, s: Val, line: Line, e: Val, generic: ExtVal)
     const start = ext(r);
     const moved = coe(g, r, s, family, extApp(g, e, dims, start));
     if (free) return moved;
-    // a face of an extension type mentions only its own dimensions, so it is one along the line
-    const tubes: Tube[] = start.faces(dims).map((f, k) => ({
+    // a face of an extension type mentions only its own dimensions, so it is one along the line;
+    // the line's type at y may spell its faces otherwise (another order, other unions), so a tube
+    // reads the boundary at y as a system, by the face that holds where it is read (AnTT's `bdry`),
+    // and not by its place
+    const tubes: Tube[] = start.faces(dims).map((f) => ({
       cof: f.cof,
       name: line.name,
-      body: (y) => coe(g, y, s, family, at(ext(y).faces(dims), k).body()),
+      body: (y) => coe(g, y, s, family, system(g, ext(y).faces(dims))),
     }));
     return hcom(g, r, s, ext(s).family(dims), tubes, moved);
   });

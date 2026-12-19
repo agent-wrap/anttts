@@ -171,6 +171,43 @@ same = λ f g (i : 𝕀). ⟨_⟩ box 0 1 F [i = 0 ↦ (z. F) f] f
   });
 });
 
+describe("coe along a line of extension types", () => {
+  // L j is a line of extension types that, under j = 1, computes to another spelling of its faces:
+  // ⟨z⟩ T z on one side of the path `same` and ⟨z⟩ T' z on the other
+  const line = (t: string, t2: string) => `T : (A : Type 0) (x y : A) (q : Path A x y) → 𝕀 → Type 0
+T = λ A x y q (z : 𝕀). ${t}
+
+T' : (A : Type 0) (x y : A) (q : Path A x y) → 𝕀 → Type 0
+T' = λ A x y q (z : 𝕀). ${t2}
+
+same : (A : Type 0) (x y : A) (q : Path A x y) → Path (Ext (z. Type 0) []) (⟨z⟩ T A x y q z) (⟨z⟩ T' A x y q z)
+same = λ A x y q. ⟨_⟩ ⟨z⟩ T A x y q z
+
+L : (A : Type 0) (x y : A) (q : Path A x y) (w : 𝕀) → 𝕀 → Type 0
+L = λ A x y q (w : 𝕀) (v : 𝕀). ((same A x y q) @ w) @ v
+
+M : (A : Type 0) (x : A) → 𝕀 → Type 0
+M = λ A x (z : 𝕀). Ext (i. A) [i = 0 ↦ x | i = 1 ↦ x]
+`;
+  const against = (t: string, t2: string, other: string) => load(`${line(t, t2)}
+c : (A : Type 0) (x y : A) (q : Path A x y) (e : T A x y q 0) (j : 𝕀)
+    → Path A ((coe 0 1 (z. L A x y q j z) e) @ j) ((coe 0 1 (z. ${other}) e) @ j)
+c = λ A x y q e (j : 𝕀). ⟨_⟩ (coe 0 1 (z. L A x y q j z) e) @ j
+`).error?.kind ?? "ok";
+
+  test("each tube reads the boundary of the line's type by the face that holds, not by its place", () => {
+    const t = "Ext (i. A) [i = 0 ↦ x | i = 1 ↦ q @ z]";
+    // the faces in another order: before, the tube at j = 1 took the boundary of the face i = 0
+    expect(against(t, "Ext (i. A) [1 = i ↦ q @ z | i = 0 ↦ x]", "T A x y q z")).toBe("ok");
+    expect(against(t, "Ext (i. A) [1 = i ↦ q @ z | i = 0 ↦ x]", "M A x z")).toBe("BoundaryMismatch");
+    // fewer faces: before, an Internal error (no second face); the verdicts are AnTT's
+    const u = "Ext (i. A) [i = 0 ↦ x | i = 1 ↦ x]";
+    const v = "Ext (i. A) [i = 0 ∨ i = 1 ↦ x]";
+    expect(against(u, v, "T A x y q z")).toBe("ok");
+    expect(against(u, v, "M A x z")).toBe("ok");
+    expect(against(u, v, "Ext (i. A) [i = 0 ↦ x | i = 1 ↦ q @ z]")).toBe("BoundaryMismatch");
+  });
+});
 describe("controlled δ", () => {
   const CHURCH = `Nat : Type 1
 Nat = (N : Type 0) → (N → N) → N → N

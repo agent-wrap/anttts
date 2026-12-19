@@ -53,18 +53,19 @@ describe("reproducers", () => {
     expect(out.kind).toBe("TypeMismatch");
   });
 
-  // F5 (open): coeExt in src/kernel/kan.ts takes the face of tube k from the line at r but its
+  // F5 (fixed: a tube of coeExt now reads the boundary of the line at y as a system, by the face
+  // that holds, as AnTT's `bdry`): coeExt in src/kernel/kan.ts took the face of tube k from the line at r but its
   // body from face k of the line at y, by position. conv.ts (case "HCom") runs the bodies under
   // the tube face, where the line can be another spelling of the type (faces reordered or joined),
-  // so a tube gets the body of another face. AnTT refuses the first text and accepts the others.
-  test.skip("F5: a coercion along a reordered extension line is not equal to a different one (open: WRONG YES)", () => {
+  // so a tube got the body of another face. AnTT refuses the first text and accepts the others.
+  test("F5: a coercion along a reordered extension line is not equal to a different one", () => {
     const out = runTs(repro("ACoercionAlongAReorderedExtensionLine.core.antt"), STEPS);
     expect(out.v).toBe("reject");
     expect(out.kind).toBe("BoundaryMismatch");
   });
 
   for (const name of ["ACoercionAlongAReorderedExtensionLineTwin", "ACoercionAlongASplitExtensionLine"]) {
-    test.skip(`F5: ${name} is accepted (open)`, () => {
+    test(`F5: ${name} is accepted`, () => {
       const out = runTs(repro(`${name}.core.antt`), STEPS);
       expect(out.v).toBe("accept");
     });
@@ -72,13 +73,13 @@ describe("reproducers", () => {
 
   // F5, the strongest form: a closed proof of Empty (no parameters, no axioms). AnTT refuses
   // `retype` with TypeMismatch and accepts the twin, which has everything before it.
-  test.skip("F5: a closed proof of Empty through a reordered extension line is refused (open: WRONG YES)", () => {
+  test("F5: a closed proof of Empty through a reordered extension line is refused", () => {
     const out = runTs(repro("TrueIsFalseByAReorderedExtensionLine.core.antt"), STEPS);
     expect(out.v).toBe("reject");
     expect(out.kind).toBe("TypeMismatch");
   });
 
-  test.skip("F5: TrueIsFalseByAReorderedExtensionLineTwin is accepted (open)", () => {
+  test("F5: TrueIsFalseByAReorderedExtensionLineTwin is accepted", () => {
     const out = runTs(repro("TrueIsFalseByAReorderedExtensionLineTwin.core.antt"), STEPS);
     expect(out.v).toBe("accept");
   });
