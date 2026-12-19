@@ -6,10 +6,11 @@
 
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { Term } from "../../../src/kernel/term.ts";
 import { canon, onFixtures, subst, table } from "./laws.ts";
 
-const ROOT = process.env["ANTT_FIXTURES"] ?? "/Users/david/Desktop/dev/rattle/antt/fixtures";
+const ROOT = process.env["ANTT_FIXTURES"] ?? join(import.meta.dir, "../../../../rattle/antt/fixtures");
 
 describe("the law harness's own term functions", () => {
   test("subst replaces index 0 and lowers the free variables above it", () => {

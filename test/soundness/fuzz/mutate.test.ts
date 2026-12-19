@@ -6,9 +6,10 @@
 
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { mutants, OPS } from "./mutate.ts";
 
-const ROOT = process.env["ANTT_FIXTURES"] ?? "/Users/david/Desktop/dev/rattle/antt/fixtures";
+const ROOT = process.env["ANTT_FIXTURES"] ?? join(import.meta.dir, "../../../../rattle/antt/fixtures");
 const SAMPLE = `${ROOT}/accept/hits/CheckableArgumentThroughTwoEarlierFaces.core.antt`;
 
 describe.skipIf(!existsSync(SAMPLE))("the mutator", () => {

@@ -562,7 +562,7 @@ export interface Options {
 
 /** The laws over the accepted fixtures. */
 export function onFixtures(o: Options): { laws: Laws; files: number; slowest: [string, number][] } {
-  const root = o.root ?? process.env["ANTT_FIXTURES"] ?? "/Users/david/Desktop/dev/rattle/antt/fixtures";
+  const root = o.root ?? process.env["ANTT_FIXTURES"] ?? join(import.meta.dir, "../../../../rattle/antt/fixtures");
   let files = walk(join(root, "accept")).filter((p) => {
     const rel = relative(root, p);
     return (o.area === undefined || rel.split("/")[1] === o.area) && (o.only === undefined || rel.includes(o.only));

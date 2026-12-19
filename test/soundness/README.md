@@ -18,12 +18,13 @@ These tests look for a wrong yes in the kernel in `src/kernel/`: a text that it 
 
 Each fixture's mutants come from the run's seed and the fixture's path, so a run repeats.
 
-```sh
-# once: AnTT's binary (the crate `antt`; `antt-cli` is a library)
-cd /Users/david/Desktop/dev/rattle/antt && cargo build --release -p antt --bin antt
+The tests expect AnTT's checkout at `../rattle/antt` beside this repository: the fixtures in its `fixtures/` (or set `ANTT_FIXTURES`) and its binary in `target/release/antt` (or pass `--antt=<file>`).
 
-cd /Users/david/Desktop/dev/anttts
-bun run soundness:fuzz -- --seed=1 --accept=100 --reject=20     # about 9 minutes, 4 workers
+```sh
+# once, from this repository's folder: AnTT's binary (the crate `antt`; `antt-cli` is a library)
+(cd ../rattle/antt && cargo build --release -p antt --bin antt)
+
+bun run soundness:fuzz -- --seed=1 --accept=100 --reject=20     # about 14 minutes, 4 workers
 bun run soundness:fuzz -- --seed=2 --area=hits --accept=300     # one area
 ```
 
@@ -35,13 +36,19 @@ A core file with axioms is "refused" by `antt check` unless each axiom is named 
 
 `laws/laws.ts` checks laws on well-typed terms: every definition of a corpus, and terms made from them by their types (an application to an argument of the domain type or to an endpoint, `@` at endpoints, `out_s`, a projection). The laws are listed at the top of the file: subject reduction, conversion is reflexive, symmetric and transitive, read-back is stable, substitution keeps types, faces agree with typing, and checks of a path or a system hold exactly when the two ends convert. The substitution and the α-equality are written in the harness, not taken from the kernel.
 
+`soundness:laws-std` reads AnTT's export of its library `std` (`--std=<file>`, or `ANTT_STD_EXPORT`, default `/tmp/antt-std.export`). To make it from the repository's folder, with AnTT's checkout at `../rattle/antt` (as in the main README, section "4. A whole library"):
+
+```sh
+cd ../rattle/antt && cargo build --release -p antt-export && target/release/antt-export -o /tmp/antt-std.export lib/src
+```
+
 A definition at level parameters also takes part at level 0 (each parameter set to 0), so that the closed types of the corpus can be its arguments. An instance that reaches the step budget (`--budget`, default 2,000,000 per instance) is undecided, not a pass.
 
 `laws/oracle.ts` uses AnTT as an oracle for this kernel's conversion. For each pair `a, b : T` that the path law compares, it writes the fixture's text with one more definition, `soundnessLawCheck : Path T a b = ⟨_⟩ a`, and runs `antt check` on it. AnTT must accept exactly when this kernel's `conv` said yes. A pair at level parameters has no closed text and is skipped. The class `print-ambiguous` counts texts where the printer wrote a constructor name that two sorts share (both kernels refuse those alike).
 
 ```sh
 bun run soundness:laws -- --seed=1                      # every accepted fixture, about 80 s
-bun run soundness:laws-std -- --seed=1 --std-seeds=2000 # AnTT's std export (see TASK-1 notes for /tmp/antt-std.export)
+bun run soundness:laws-std -- --seed=1 --std-seeds=2000 # AnTT's std export at /tmp/antt-std.export (see above), about 140 s
 bun run soundness:oracle -- --per-file=200              # every accepted fixture, about 2 minutes, 4 antt processes
 bun test test/soundness/repro.test.ts test/soundness/fuzz test/soundness/laws   # the unit tests and a sample of the laws
 ```

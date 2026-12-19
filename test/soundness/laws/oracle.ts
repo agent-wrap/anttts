@@ -24,12 +24,12 @@ import { canon, onFixtures } from "./laws.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string, dflt: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? dflt;
-const ROOT = process.env["ANTT_FIXTURES"] ?? "/Users/david/Desktop/dev/rattle/antt/fixtures";
+const ROOT = process.env["ANTT_FIXTURES"] ?? join(import.meta.dir, "../../../../rattle/antt/fixtures");
 const seed = Number(flag("seed", "1"));
 const perFile = Number(flag("per-file", "30"));
 const workers = Math.min(4, Number(flag("workers", "4")));
 const out = flag("out", "/tmp/anttts-oracle");
-const antt = flag("antt", "/Users/david/Desktop/dev/rattle/antt/target/release/antt");
+const antt = flag("antt", join(import.meta.dir, "../../../../rattle/antt/target/release/antt"));
 const area = flag("area", "");
 const only = flag("only", "");
 if (!existsSync(antt)) throw new Error(`no antt binary at ${antt}`);
