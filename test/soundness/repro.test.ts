@@ -40,16 +40,33 @@ describe("reproducers", () => {
     });
   }
 
-  // F2 (open, a speed gap and not a wrong yes): AnTT refuses this text in about 40 ms; this
-  // kernel reaches its step limit (also at 200,000,000 steps) before it finds the mismatch.
+  // F2 (fixed in e905fa8, a speed gap and not a wrong yes): AnTT refuses this text in about 40 ms;
+  // this kernel reached its step limit (also at 200,000,000 steps) before it found the mismatch.
   test("F2: two different Church numerals are never accepted as equal", () => {
     const out = runTs(repro("ChurchThousandAgainstTenThousand.core.antt"), STEPS);
     expect(out.v).not.toBe("accept");
   });
 
-  test.skip("F2: two different Church numerals are refused with TypeMismatch (open: speed gap)", () => {
+  test("F2: two different Church numerals are refused with TypeMismatch", () => {
     const out = runTs(repro("ChurchThousandAgainstTenThousand.core.antt"), STEPS);
     expect(out.v).toBe("reject");
     expect(out.kind).toBe("TypeMismatch");
   });
+
+  // F5 (open): coeExt in src/kernel/kan.ts takes the face of tube k from the line at r but its
+  // body from face k of the line at y, by position. conv.ts (case "HCom") runs the bodies under
+  // the tube face, where the line can be another spelling of the type (faces reordered or joined),
+  // so a tube gets the body of another face. AnTT refuses the first text and accepts the others.
+  test.skip("F5: a coercion along a reordered extension line is not equal to a different one (open: WRONG YES)", () => {
+    const out = runTs(repro("ACoercionAlongAReorderedExtensionLine.core.antt"), STEPS);
+    expect(out.v).toBe("reject");
+    expect(out.kind).toBe("BoundaryMismatch");
+  });
+
+  for (const name of ["ACoercionAlongAReorderedExtensionLineTwin", "ACoercionAlongASplitExtensionLine"]) {
+    test.skip(`F5: ${name} is accepted (open)`, () => {
+      const out = runTs(repro(`${name}.core.antt`), STEPS);
+      expect(out.v).toBe("accept");
+    });
+  }
 });

@@ -1,0 +1,21 @@
+-- expect: accept
+-- The twin of ACoercionAlongAReorderedExtensionLine: the right side is the coercion along T1, which is
+-- L at every w. AnTT accepts this text. This repository's kernel refuses it with BoundaryMismatch:
+-- coeExt (src/kernel/kan.ts) takes the face of tube k from the line at r, but its body from
+-- face k of the line at y, by position. conv.ts (case "HCom") runs the bodies under the tube face
+-- j = 1, where L j y is the other spelling of the type, with its faces in another order or number.
+T1 : (A : Type 0) (x y : A) (q : Path A x y) → 𝕀 → Type 0
+T1 = λ A x y q (z : 𝕀). Ext (i. A) [i = 0 ↦ x | i = 1 ↦ q @ z]
+-- the same type, its faces in the other order
+T2 : (A : Type 0) (x y : A) (q : Path A x y) → 𝕀 → Type 0
+T2 = λ A x y q (z : 𝕀). Ext (i. A) [1 = i ↦ q @ z | i = 0 ↦ x]
+
+same : (A : Type 0) (x y : A) (q : Path A x y) → Path (Ext (z. Type 0) []) (⟨z⟩ T1 A x y q z) (⟨z⟩ T2 A x y q z)
+same = λ A x y q. ⟨_⟩ ⟨z⟩ T1 A x y q z
+
+-- T1 at an open w, T2 (through the end of `same`) at w = 1
+L : (A : Type 0) (x y : A) (q : Path A x y) (w : 𝕀) → 𝕀 → Type 0
+L = λ A x y q (w : 𝕀) (v : 𝕀). ((same A x y q) @ w) @ v
+good : (A : Type 0) (x y : A) (q : Path A x y) (e : T1 A x y q 0) (j : 𝕀)
+     → Path A ((coe 0 1 (z. L A x y q j z) e) @ j) ((coe 0 1 (z. T1 A x y q z) e) @ j)
+good = λ A x y q e (j : 𝕀). ⟨_⟩ (coe 0 1 (z. L A x y q j z) e) @ j
