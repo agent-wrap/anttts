@@ -196,8 +196,10 @@ every item is admitted
 All 6,455 items load: 3 built-ins equal to the kernel's own, 4 helper
 terms of the Kan rules, and 6,448 items admitted. Two of them are
 axioms, `lem` and `ac`: excluded middle and choice. Nothing is taken on
-trust. The "NOT clean" and "clean false" marks are AnTT's own report on
-its session; the reader does not use them.
+trust. The "NOT clean" and "clean false" marks are expected: every
+library export holds the built-in axioms `lem` and `ac` as assumed
+items, so the clean byte of the header is 0, and the reader does not
+use it.
 
 ### 5. The same check as a unit test
 
