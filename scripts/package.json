@@ -2,6 +2,7 @@
   "name": "anttts-book",
   "private": true,
   "description": "The tools that build and check the anttts book. Run from this folder; each script works from the repository root.",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit -p .",

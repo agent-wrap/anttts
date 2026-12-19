@@ -1,0 +1,37 @@
+anttts
+Copyright 2026 the anttts authors
+
+This product includes software developed by the anttts authors.
+
+------------------------------------------------------------------------
+
+Files from AnTT
+
+AnTT is part of Rattle (https://github.com/anthropics/rattle),
+Copyright 2026 Anthropic PBC, licensed under the Apache License,
+Version 2.0. These parts of anttts contain material from AnTT:
+
+- book/tryit/fixtures.ts holds seven of AnTT's fixtures, copied byte
+  for byte from antt/fixtures/, each with its own copyright and
+  SPDX-License-Identifier lines:
+    accept/core/TypeInTypeTwin.core.antt
+    reject/core/TypeInType.core.antt
+    reject/core/Russell.core.antt
+    accept/cubical/KanIdentities.core.antt (with its .core.nf sidecar)
+    reject/hits/ConstantFace.core.antt
+    reject/universe/VinImage.core.antt
+    accept/universe/UaNot.core.antt (with its .core.nf sidecar)
+- docs/RULES.md uses AnTT's rule ids, and its last column (the Rust
+  place of each rule) is copied from antt/docs/kernel/judge-rules.md.
+
+Rattle's NOTICE file reads, in the part that applies to these files:
+
+    Rattle
+    Copyright 2026 Anthropic PBC
+
+    This product includes software developed at Anthropic PBC.
+
+reject/core/Russell.core.antt says that it follows cctt's
+tests/Russell.cctt (https://github.com/AndrasKovacs/cctt, MIT,
+Copyright 2022 András Kovács). AnTT's antt/NOTICE.md does not list it
+among the files that keep upstream code.
