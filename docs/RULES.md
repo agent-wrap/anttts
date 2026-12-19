@@ -1,6 +1,7 @@
 # The rules of the kernel
 
 This appendix maps every rule of AnTT to the TypeScript function that states it. The row ids are AnTT's own (`docs/kernel/theory.md`, `theory-data.md`, `theory-universe.md` in the AnTT repository). The last column is the Rust place, copied from AnTT's `docs/kernel/judge-rules.md`, so that a reader can compare the two kernels rule by rule.
+Every row is also written as an inference rule, with each difference between AnTT's theory and this kernel marked, in [rules.tex](rules.tex) and its build [rules.pdf](rules.pdf) (the build command is at the top of `rules.tex`; `bun run test/rules-tex.ts` checks that each id has one rule).
 
 ## How to cite a row
 

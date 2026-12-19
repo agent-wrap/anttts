@@ -1,0 +1,8 @@
+# LaTeX build outputs of rules.tex (only rules.tex and rules.pdf are tracked)
+rules.aux
+rules.log
+rules.out
+rules.toc
+rules.fls
+rules.fdb_latexmk
+rules.synctex.gz

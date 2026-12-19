@@ -1,0 +1,2599 @@
+% docs/rules.tex: every rule of the AnTT kernel, as LaTeX inference rules.
+%
+% Build (from the repository root; takes a temporary TeX Live from nixpkgs,
+% nothing is installed globally):
+%
+%   nix --extra-experimental-features 'nix-command flakes' shell --impure --expr 'let p = (builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}; in p.texliveSmall.withPackages (ps: with ps; [ latexmk mathpartir stmaryrd booktabs enumitem xcolor geometry hyperref tools ])' -c sh -c 'cd docs && latexmk -pdf -interaction=nonstopmode -halt-on-error rules.tex && ! grep -E "undefined|Overfull|Rerun to get" rules.log && latexmk -c rules.tex'
+%
+% The build fails on an undefined reference ("??" in the PDF), on a rule that
+% runs past the margin (Overfull) and when LaTeX asks for one more run.
+%
+% Coverage check: bun run test/rules-tex.ts
+% (every id of docs/RULES.md is the first argument of exactly one
+% \begin{rul}{<anchor>}{<id>}{<title>} below, and no other id is.)
+
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,stmaryrd,mathpartir,xcolor,booktabs,longtable,enumitem}
+\usepackage[colorlinks,linkcolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlist{nosep,leftmargin=1.5em}
+\mprset{sep=1.5em}
+\allowdisplaybreaks
+
+% ---------------------------------------------------------------- judgments
+\newcommand{\isctx}{\ \mathsf{ctx}}
+\newcommand{\form}{\ \mathsf{form}}
+\newcommand{\tele}{\ \mathsf{tele}}
+\newcommand{\tru}{\ \mathsf{true}}
+\newcommand{\jeq}{\equiv}
+\newcommand{\I}{\mathbb{I}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\J}{\mathcal{J}}
+\newcommand{\tp}[1]{\mathsf{tp}_{#1}}
+\newcommand{\tm}[1]{\mathsf{tm}(#1)}
+\newcommand{\tml}[2]{\mathsf{tm}_{#1}(#2)}
+\newcommand{\Type}[1]{\mathsf{Type}\,#1}
+\newcommand{\prd}[3]{(#1 : #2) \Rightarrow #3}
+\newcommand{\partl}[2]{\{#1\}#2}
+\newcommand{\extent}[3]{\{#1 \mid #2 \hookrightarrow #3\}}
+\newcommand{\ix}[1]{\ensuremath{\#\mathsf{#1}}}
+\newcommand{\wk}[1]{{\uparrow}^{#1}}
+\newcommand{\sub}[2]{[#1/#2]}
+\newcommand{\pfs}{\ast}
+\newcommand{\ctxcof}[1]{\ulcorner #1 \urcorner}
+% ---------------------------------------------------------------- constants
+\newcommand{\cst}[1]{\ensuremath{\mathsf{#1}}}
+\newcommand{\lam}{\cst{lam}}
+\newcommand{\app}{\cst{app}}
+\newcommand{\Rec}{\cst{Rec}}
+\newcommand{\rec}{\cst{rec}}
+\newcommand{\Ext}{\cst{Ext}}
+\newcommand{\elam}{\cst{elam}}
+\newcommand{\eapp}{\cst{eapp}}
+\newcommand{\ins}{\cst{in}_{\cst{s}}}
+\newcommand{\outs}{\cst{out}_{\cst{s}}}
+\newcommand{\Vt}{\cst{V}}
+\newcommand{\vin}{\cst{vin}}
+\newcommand{\vproj}{\cst{vproj}}
+\newcommand{\bx}{\cst{box}}
+\newcommand{\cp}{\cst{cap}}
+\newcommand{\elim}{\cst{elim}}
+\newcommand{\Let}{\cst{let}}
+\newcommand{\The}{\cst{the}}
+\newcommand{\dir}[2]{#1\rightsquigarrow #2}
+\newcommand{\coe}[3]{\cst{coe}^{\dir{#1}{#2}}_{#3}}
+\newcommand{\hcom}[3]{\cst{hcom}^{\dir{#1}{#2}}_{#3}}
+\newcommand{\com}[3]{\cst{com}^{\dir{#1}{#2}}_{#3}}
+\newcommand{\fcoe}[3]{\cst{fcoe}^{\dir{#1}{#2}}_{#3}}
+\newcommand{\tcoe}[3]{\cst{tcoe}^{\dir{#1}{#2}}_{#3}}
+\newcommand{\mcoe}[3]{\cst{mcoe}^{\dir{#1}{#2}}_{#3}}
+\newcommand{\fillop}[3]{\cst{fill}^{\dir{#1}{#2}}_{#3}}
+\newcommand{\tube}[2]{\langle #1 \rangle\,#2}
+\newcommand{\eat}{\mathbin{@}}
+\newcommand{\splt}[1]{[\,#1\,]}
+\newcommand{\Ups}{\Upsilon}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\raw}[1]{\texttt{#1}}
+\newcommand{\Fl}{\llbracket\Phi\rrbracket}
+% \dep{<the thesis>}{<AnTT>}{<whose word>}
+\newcommand{\dep}[3]{\par\noindent\textit{Thesis:} #1\par\noindent\textit{AnTT:} #2\par\noindent\textit{Whose word:} #3\par}
+
+% ---------------------------------------------------------------- rule boxes
+% \begin{rul}{<anchor in docs/RULES.md>}{<AnTT id>}{<short title>} ... \end{rul}
+\newenvironment{rul}[3]{%
+  \par\addvspace{6pt}\noindent
+  \hypertarget{#1}{}\textbf{\textsf{#2}}\enspace{\small #3}\par\nopagebreak
+}{\par}
+% \src{<AnTT document and section>}{<src/kernel functions>}
+\newcommand{\src}[2]{\par\nopagebreak\noindent
+  {\footnotesize\raggedright\textit{AnTT:} #1.\enspace\textit{Kernel:} #2.\par}}
+
+% Differences between AnTT's written theory and src/kernel: a note under the
+% rule, and a row of the table in Appendix A, collected automatically.
+\makeatletter
+\newcounter{diffno}
+\gdef\difftable{}
+\newcommand{\diffadd}[4]{\g@addto@macro\difftable{\hyperref[diff:#1]{#1} & #2 & #3 & #4 \\ \addlinespace}}
+% \diff{<kind>}{<rule id>}{<one line for the table>}{<the note>}
+\newcommand{\diff}[4]{%
+  \refstepcounter{diffno}\label{diff:\thediffno}%
+  \par\nopagebreak\noindent
+  {\footnotesize\color{red!55!black}\textbf{Difference \thediffno}\ (#1).\enspace\color{black}#4}\par
+  \edef\@diffn{\thediffno}%
+  \expandafter\diffadd\expandafter{\@diffn}{#2}{#1}{#3}}
+\makeatother
+
+\title{The rules of the AnTT kernel\\[2pt]\large one inference rule for each row of \texttt{docs/RULES.md}}
+\author{anttts}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This document states every rule of AnTT, the cubical type theory behind Rattle, as a rule
+of the annotated theory. There is one box for each rule id of \texttt{docs/RULES.md}.
+Each box gives the rule, the AnTT document and section that state it, and the functions
+of \texttt{src/kernel} that implement it (from \texttt{docs/RULES.md}).
+The rules are written from AnTT's documents (\texttt{docs/kernel/theory.md},
+\texttt{theory-data.md}, \texttt{theory-universe.md}, \texttt{theory-index.md},
+\texttt{judge-rules.md}). Then each rule was compared with \texttt{src/kernel}.
+Where the two differ, the box keeps the theory's rule and adds a marked note
+(\textcolor{red!55!black}{\textbf{Difference}}). Appendix~\ref{app:diff} lists every difference.
+
+\tableofcontents
+
+% ======================================================================
+\section{Notation and judgment forms}\label{sec:notation}
+
+\subsection{What the rules are about}
+
+AnTT has three layers (\texttt{theory.md} \S1). The \emph{annotated theory} has forms,
+constants and equations, over a logical framework. The kernel checks \emph{raw terms}, in
+which most annotations are left out. Section~9 of \texttt{theory.md} says how a raw term is
+\emph{read} as an annotated term. The rules below are rules of the annotated theory, with
+four kinds of exception, each marked in its title:
+\begin{itemize}
+\item \textbf{reading}: the rows R1 to R13 and 9.1 to 9.4, which say how the kernel reads a raw term;
+\item \textbf{claim}: the rows K0 to K12, statements about the kernel that AnTT argues but does not prove;
+\item \textbf{departure}: the rows D1 to D26, where AnTT leaves Sterling's thesis;
+\item \textbf{kernel}: the five rules of \texttt{docs/RULES.md} that have no row in AnTT's theory
+  (names, scope, steps, agreement on the face, positivity).
+\end{itemize}
+A row that is a definition or a piece of notation (for example M3, 19.4) is stated as a
+definition, not as a derivation.
+
+\subsection{Variables and binders: one de Bruijn index space}
+
+A context is a list of entries. The entries have four classes: a \emph{term} variable
+$x : J$, a \emph{dimension} variable $i : \I$, a \emph{cofibration} variable $\alpha : \F$,
+and a \emph{hypothesis} $[\varphi]$. All variables share \emph{one} index space, as in
+the kernel (\texttt{term.ts}, \texttt{raw-terms.md} \S2).
+\begin{itemize}
+\item $\ix{n}$ is the variable bound by the $n$-th entry from the right end of the context,
+  whatever its class: $\ix{0}$ is the last entry.
+\item A hypothesis takes an index only where the raw term binds a proof variable: the body
+  of $\lambda[\varphi].$ and the codomain of $[\varphi] \to K$. At the other binders of a
+  hypothesis (a face of a system, a tube, a face of an extension type, and the rest of
+  row R3) the abstraction over the proof is silent (D21) and takes no index.
+\item The rules write names ($x$, $i$, $\alpha$, $z$, $y$, $w$) for readability. A name is
+  notation for an index. In $\Gamma, x : J \vdash t$, the name $x$ is $\ix{0}$ in $t$, and
+  each entry of $\Gamma$ is one index higher than in $\Gamma$ itself. Weakening
+  ${\uparrow}^n$ (add $n$ to every free index) is left implicit when a term moves under a
+  binder.
+\item $x \mapsto t$ (also $z.\,t$ in a subscript or a tube) binds $\ix{0}$ in $t$.
+  $t\sub{a}{x}$ puts $a$ for $\ix{0}$ and lowers every other free index by one.
+\item The kernel never substitutes in a term. It evaluates a term in an environment of
+  values, and it instantiates a closure with a value (\texttt{eval.ts} \code{inst}). In
+  values a variable is a de~Bruijn \emph{level} (\texttt{check.ts} \code{Ctx.depth}), so
+  values need no weakening.
+\end{itemize}
+
+\subsection{The judgment forms}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+judgment & means \\
+\midrule
+$\Gamma \isctx$ & $\Gamma$ is a context (J0) \\
+$\Gamma \vdash J \form$, \quad $\Gamma \vdash J \jeq J' \form$ & $J$ is a form (J1 to J7); two forms are equal (J8) \\
+$\Gamma \vdash t : J$, \quad $\Gamma \vdash t \jeq t' : J$ & $t$ is an element of $J$; two elements are equal \\
+$\Gamma \vdash r : \I$, \quad $\Gamma \vdash r \jeq s : \I$ & $r$ is a dimension: $0$, $1$ or a dimension variable \\
+$\Gamma \vdash \varphi : \F$, \quad $\Gamma \vdash \varphi \jeq \psi : \F$ & $\varphi$ is a cofibration \\
+$\Gamma \vdash \varphi \tru$ & $\varphi$ holds in $\Gamma$ (J0's rules) \\
+$\Gamma \vdash A : \tp{\ell}$ & $A$ is a type at level $\ell$; $\tp{\ell}$ is $\tm{\Type{\ell}}$ (T4) \\
+\bottomrule
+\end{tabular}
+\end{center}
+$\jeq$ is the theory's equality of elements and of forms. It is written $=$ in AnTT's
+documents; this document keeps $=$ for the cofibration $r = s$. $\J$ ranges over all
+judgments after the turnstile.
+
+\emph{The forms} (J1 to J7): $\tm{A}$ for a type $A$; the four products
+$\prd{x}{J}{J'}$, $\prd{i}{\I}{J}$, $\prd{\alpha}{\F}{J}$, $\partl{\varphi}{J}$; the extent
+$\extent{J}{\varphi}{a}$; and the split of forms $\splt{\varphi_1 \mapsto J_1 \mid \dots \mid
+\varphi_n \mapsto J_n}$. $\I$, $\F$ and $[\varphi]$ are judgments but not forms: they stand
+only in a context or as the domain of a product (D3).
+
+\emph{The context's cofibration.} $\ctxcof{\Gamma}$ is the conjunction of the hypotheses
+$[\varphi]$ of $\Gamma$ (the empty conjunction is $\top$). $\Gamma \vdash \varphi \tru$ holds
+when $\ctxcof{\Gamma}$ entails $\varphi$ by J0's rules (Section~\ref{sec:cof}). The kernel keeps
+$\ctxcof{\Gamma}$ apart from the list of variables, as a \emph{branch} (\texttt{cof.ts}
+\code{Branch}, \code{g.branch}): a union-find of dimensions, with the cofibration variables
+and proposition symbols that hold. A disjunctive hypothesis is split into its disjuncts, and
+a premise under it is checked once in each (\texttt{check.ts} \code{under}; R3).
+
+\subsection{Abbreviations}
+
+\begin{itemize}
+\item $x \mapsto t$ and $f(a)$ are the framework's abstraction and application, at each of
+  the four products. $\lam$ and $\app$ are the constants of the type former $\Pi$ (P1); on an
+  element of $\tm{\Pi(A,B)}$, $f(a)$ abbreviates $\app(f)(a)$.
+\item $e \eat \bar r$ abbreviates $\outs(\eapp(e)(\bar r))$ (P4).
+\item $\coe{r}{s}{z.A}\,t$ and $\hcom{r}{s}{A}\,\tube{\varphi \mapsto z.\,u}{t}$ are
+  $\outs$ of the constants $\cst{coe}$ and $\cst{hcom}$ (H5, R5). Several tubes
+  $\tube{\varphi_1 \mapsto z.u_1 \mid \dots}{t}$ abbreviate one tube on
+  $\varphi_1 \vee \dots$ whose body is a split; no tube means $\varphi = \bot$.
+\item $\com{r}{s}{z.A}\,\tube{\varphi\mapsto z.u}{t} :=
+  \hcom{r}{s}{A\sub{s}{z}}\,\tube{\varphi\mapsto z.\,\coe{z}{s}{z.A}\,u}{(\coe{r}{s}{z.A}\,t)}$ (H3).
+\item A partial element $a : \partl{\varphi}{J}$ is used as $a(\pfs)$ under $\varphi$; a term
+  $t$ under $\varphi$ is made into one as $[\varphi] \mapsto t$ (J5).
+\item $\bar x$ is a list; $\bar t_{<k}$ its first $k-1$ entries; $\Theta$ a telescope (M1).
+\end{itemize}
+
+\subsection{How to read a box}
+
+Each box starts with the rule id and a short title, then the rule. Under it,
+\textit{AnTT:} names the document and section of AnTT that states the rule, and
+\textit{Kernel:} names the files and functions of \texttt{src/kernel} (from
+\texttt{docs/RULES.md}). A rule that computes is an equation $\Gamma \vdash t \jeq t' : J$; the
+note says in which direction the kernel computes it. A difference between the theory and
+\texttt{src/kernel} is a red note under the box, and a row of Appendix~\ref{app:diff}.
+
+\subsection{The framework}
+
+\begin{rul}{f1}{F1}{signatures and judgments}
+\[ J : \Box \quad\text{for each judgment } J; \qquad \Box \text{ is a signature, not a judgment.} \]
+$J \form$ (J1 to J7) is narrower than $J : \Box$.
+\src{theory.md \S2, F1}{no code (the framework)}
+\end{rul}
+
+\begin{rul}{f2}{F2}{the judgments of the framework}
+\begin{mathpar}
+\inferrule{ }{1 : \Box} \and
+\inferrule{S \text{ signature} \\ x : S \vdash T(x)}{\textstyle\sum_{x:S} T(x)} \and
+\inferrule{J : \Box \\ x : J \vdash T(x)}{\textstyle\prod_{x:J} T(x)} \and
+\inferrule{U, V : S}{U =_S V}
+\end{mathpar}
+Each is a judgment when its parts are. The forms that may be assumed or written in a term
+are fewer: those of J1 to J7, with $\prod$ but no bare $1$, $\sum$ or $=$ (D3).
+\src{theory.md \S2, F2}{check.ts \code{sortOf}; two types are compared as types by conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{f5}{F5}{a judgment has no level}
+\[ \text{a form } J \text{ has no level; only a type } A : \tp{\ell} \text{ has one.} \]
+\src{theory.md \S2, F5}{check.ts \code{sortOf}: its answer \code{Pre} carries no level}
+\end{rul}
+
+\begin{rul}{f7}{F7}{which judgments may be assumed}
+\[ \text{exactly the context entries of J0: } x : J \ (J \text{ a form}),\quad i : \I,\quad \alpha : \F,\quad [\varphi]. \]
+\src{theory.md \S2, F7}{check.ts \code{infer}, \code{bind}; the variables of each class}
+\end{rul}
+
+\subsection{Contexts}
+
+\begin{rul}{j0-c1}{J0.c1}{the empty context}
+\[ \inferrule{ }{\cdot \isctx} \]
+\src{theory.md \S6, J0}{check.ts \code{emptyCtx}}
+\end{rul}
+
+\begin{rul}{j0-c2}{J0.c2}{a term variable}
+\[ \inferrule{\Gamma \vdash J \form}{\Gamma, x : J \isctx} \]
+\src{theory.md \S6, J0}{check.ts \code{bind}; a variable that stands for a value (\Let): \code{define}}
+\end{rul}
+
+\begin{rul}{j0-c3}{J0.c3}{a dimension variable}
+\[ \inferrule{\Gamma \isctx}{\Gamma, i : \I \isctx} \]
+\src{theory.md \S6, J0}{check.ts \code{bind} at \code{INTERVAL}}
+\end{rul}
+
+\begin{rul}{j0-c4}{J0.c4}{a cofibration variable}
+\[ \inferrule{\Gamma \isctx}{\Gamma, \alpha : \F \isctx} \]
+\src{theory.md \S6, J0}{check.ts \code{bind} at the value $\F$}
+\end{rul}
+
+\begin{rul}{j0-c5}{J0.c5}{a hypothesis}
+\[ \inferrule{\Gamma \vdash \varphi : \F}{\Gamma, [\varphi] \isctx} \]
+\src{theory.md \S6, J0; theory.md \S4, L1}{cof.ts \code{clauses}; check.ts \code{under}, and \code{define} at a proof variable; conv.ts \code{underCof}}
+\end{rul}
+
+\subsection{Variables, substitution, weakening (J9)}
+
+\begin{rul}{j9-v1}{J9.v1}{a term variable}
+\[ \inferrule{\Gamma, x : J, \Delta \isctx \\ |\Delta| = n}{\Gamma, x : J, \Delta \vdash \ix{n} : J\wk{n+1}} \qquad\text{(with names: } \Gamma, x : J, \Delta \vdash x : J\text{)} \]
+\src{theory.md \S6, J9}{check.ts \code{infer}, the arm at Var: the type is read off \code{c.types}, a value, so it needs no shift}
+\end{rul}
+
+\begin{rul}{j9-v2}{J9.v2}{a dimension variable}
+\[ \inferrule{\Gamma, i : \I, \Delta \isctx \\ |\Delta| = n}{\Gamma, i : \I, \Delta \vdash \ix{n} : \I} \]
+\src{theory.md \S6, J9; \S9}{check.ts \code{checkDim}; walk.ts \code{walk}, \code{classOf}}
+\end{rul}
+
+\begin{rul}{j9-v3}{J9.v3}{a cofibration variable}
+\[ \inferrule{\Gamma, \alpha : \F, \Delta \isctx \\ |\Delta| = n}{\Gamma, \alpha : \F, \Delta \vdash \ix{n} : \F} \]
+\src{theory.md \S6, J9; \S9}{check.ts \code{checkCof}, the arm at Var; walk.ts \code{walk}}
+\end{rul}
+
+\begin{rul}{j9-s1}{J9.s1}{substitution of a term}
+\[ \inferrule{\Gamma, x : J, \Delta \vdash \J \\ \Gamma \vdash a : J}{\Gamma, \Delta\sub{a}{x} \vdash \J\sub{a}{x}} \]
+\src{theory.md \S6, J9}{eval.ts \code{evaluate}, \code{closure}, \code{inst}}
+\end{rul}
+
+\begin{rul}{j9-s2}{J9.s2}{substitution of a dimension}
+\[ \inferrule{\Gamma, i : \I, \Delta \vdash \J \\ \Gamma \vdash r : \I}{\Gamma, \Delta\sub{r}{i} \vdash \J\sub{r}{i}} \]
+\src{theory.md \S6, J9}{no substitution on terms: a closure is instantiated with a value, eval.ts \code{inst}}
+\end{rul}
+
+\begin{rul}{j9-s3}{J9.s3}{substitution of a cofibration}
+\[ \inferrule{\Gamma, \alpha : \F, \Delta \vdash \J \\ \Gamma \vdash \psi : \F}{\Gamma, \Delta\sub{\psi}{\alpha} \vdash \J\sub{\psi}{\alpha}} \]
+\src{theory.md \S6, J9}{no substitution on terms: eval.ts \code{inst}}
+\end{rul}
+
+\begin{rul}{j9-s4}{J9.s4}{a true hypothesis is discharged}
+\[ \inferrule{\Gamma, [\varphi], \Delta \vdash \J \\ \Gamma \vdash \varphi \tru}{\Gamma, \Delta \vdash \J} \]
+\src{theory.md \S6, J9}{check.ts \code{checkArg}, the arm at PrfTy: the proof is $\pfs$, and $\varphi$ holds in the branch}
+\end{rul}
+
+\begin{rul}{j9-q}{J9.q}{equals for equals}
+\[ \inferrule{\Gamma, x : J, \Delta \vdash t : J' \\ \Gamma \vdash a \jeq a' : J}{\Gamma, \Delta\sub{a}{x} \vdash t\sub{a}{x} \jeq t\sub{a'}{x} : J'\sub{a}{x}} \]
+Likewise for a form ($J'\sub{a}{x} \jeq J'\sub{a'}{x} \form$), and at $i : \I$ (from $r \jeq s : \I$) and
+$\alpha : \F$ (from $\varphi \jeq \psi : \F$). It does not reach an index: a level (T5.2), or
+the $\varphi$ of $\Ext$ (P4.q).
+\src{theory.md \S6, J9}{no code: a law of the decided relation}
+\end{rul}
+
+\begin{rul}{j9-w}{J9.w}{restriction is weakening}
+\[ \inferrule{\Gamma, \Delta \vdash \J \\ \Gamma \vdash \varphi : \F}{\Gamma, [\varphi], \Delta \vdash \J} \]
+\src{theory.md \S6, J9}{no code: a law of the decided relation}
+\end{rul}
+
+\begin{rul}{j9-w2}{J9.w2}{weakening by a variable}
+\[ \inferrule{\Gamma, \Delta \vdash \J \\ \Gamma \vdash J \form}{\Gamma, x : J, \Delta\wk{1} \vdash \J\wk{1}} \]
+Likewise for $i : \I$ and $\alpha : \F$.
+\src{theory.md \S6, J9}{no code: a law of the decided relation}
+\end{rul}
+
+% ======================================================================
+\section{Levels and universes}\label{sec:levels}
+
+\subsection{Types and their forms}
+
+\begin{rul}{t1}{T1}{types and their elements}
+\[ \text{for each level } \ell:\quad \text{a form } \tp{\ell}, \quad\text{and } \tml{\ell}{A} \text{ for } A : \tp{\ell}. \quad \text{This document writes } \tm{A}. \]
+\src{theory.md \S5, T1}{check.ts \code{sortOf}; two types are compared as types by conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{t1-f}{T1.f}{the form of types at a level}
+\[ \inferrule{\Gamma \isctx}{\Gamma \vdash \tp{\ell} \form} \]
+\src{theory.md \S6, after the table of forms}{check.ts \code{sortOf}}
+\end{rul}
+
+\begin{rul}{j1-f}{J1.f}{the elements of a type}
+\[ \inferrule{\Gamma \vdash A : \tp{\ell}}{\Gamma \vdash \tml{\ell}{A} \form} \]
+The raw term writes $A$ alone; the kernel reads it as $\tm{A}$ when $A$ is an element of a universe (R2).
+\src{theory.md \S6, J1}{check.ts \code{sortOf}; two types: conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{t2}{T2}{no top level}
+\[ \text{the levels are the level expressions } \ell \text{ alone, with no top level } \diamond. \quad A \text{ is a type} \;:=\; \Gamma \vdash A : \tp{\ell} \text{ for some } \ell. \]
+In a consistent context that $\ell$ is unique (K1). Under $\bot$ all forms are equal, so it is not.
+\src{theory.md \S5, T2 (D5)}{no code: the framework}
+\end{rul}
+
+\begin{rul}{t3}{T3}{no lifts}
+\[ \text{there is no } {\uparrow}^{\ell'}_{\ell} : \tp{\ell} \to \tp{\ell'}: \quad \Gamma \vdash A : \tp{\ell} \text{ and } \Gamma \vdash A : \tp{\ell'} \text{ in a consistent } \Gamma \text{ give } \ell \jeq \ell'. \]
+A type is placed higher by a declared record such as $\cst{Lift}$: a new type, with a bijection on elements.
+\src{theory.md \S5, T3 (D5)}{conv.ts \code{convTy}; level.ts \code{levelEq} on the saturated normal form}
+\end{rul}
+
+\begin{rul}{t4-1}{T4.1}{the universe at a level}
+\[ \inferrule{\Gamma \isctx}{\Gamma \vdash \Type{\ell} : \tp{\ell+1}} \]
+\src{theory.md \S5, T4}{check.ts \code{infer}, the arm at Type}
+\end{rul}
+
+\begin{rul}{t4-2}{T4.2}{an element of a universe is a type}
+\[ \inferrule{\Gamma \isctx}{\Gamma \vdash \tml{\ell+1}{\Type{\ell}} \jeq \tp{\ell} \form} \]
+Nothing is written to decode an element of $\Type{\ell}$.
+\src{theory.md \S5, T4}{check.ts \code{sortOf}; conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{p5}{P5}{the universe as a type former}
+\[ \Type{\ell} \text{ is T4}; \qquad \coe{r}{s}{z.\Type{\ell}}\,A \jeq A \ \text{(HT.1)}; \qquad \hcom{r}{s}{\Type{\ell}}\,\tube{\varphi \mapsto z.B}{A} \text{ is P7's former (HT.2).} \]
+\src{theory.md \S8, P5}{see T4.1, T4.2}
+\end{rul}
+
+\subsection{Level expressions}
+
+\begin{rul}{t5-1}{T5.1}{the grammar of levels}
+\[ \ell \;::=\; n \;\mid\; u + n \;\mid\; \ell \sqcup \ell \qquad (n \in \mathbb{N},\ u \text{ a level parameter of the enclosing declaration}) \]
+A level is in no context: it is an index of a constant, not an element of a judgment.
+\src{theory.md \S5, ``Levels''}{level.ts \code{levelSucc}, \code{levelMax}, \code{levelOf}; scope, normal form and the bound on written levels: walk.ts \code{walkLevel}}
+\diff{kernel stricter}{T5.1, T5.3, T4.1}{levels are bounded: written constant $\le 2^{24}$, in saturated normal form; computed level $\le 2^{52}$}{%
+\code{walkLevel} refuses a written level whose constant is above $2^{24}$, whose offset is above its constant,
+or whose parameters do not increase: a written level must already be in saturated normal form.
+\code{levelSucc}, used by T4.1, refuses a level above \code{LEVEL\_LIMIT} $= 2^{52}$, where sums of
+JavaScript numbers stop being exact (AnTT's limit is $2^{62}$). The theory names such bounds limits of
+the implementation, not rules (\texttt{theory.md} \S5). Evidence: walk.ts 36--49; level.ts 25, 39--44; check.ts 659--660.}
+\end{rul}
+
+\begin{rul}{t5-2}{T5.2}{equality of levels}
+\[ \ell \jeq \ell' \quad:\Longleftrightarrow\quad \llbracket \ell \rrbracket\rho = \llbracket \ell' \rrbracket\rho \ \text{ for every } \rho : \bar u \to \mathbb{N} \]
+It is decided on the max-plus normal form $\max(n, u_1 + n_1, \dots)$, kept \emph{saturated} (the constant is
+at least every offset): $1 \sqcup (u+1) \jeq u+1$. Whatever bears a level bears it up to this
+equality: if $\ell \jeq \ell'$ then $\tp{\ell}$ is $\tp{\ell'}$, and each constant at $\ell$ is that at $\ell'$.
+\src{theory.md \S5, ``Levels''}{level.ts \code{levelEq}, \code{levelOf}}
+\end{rul}
+
+\begin{rul}{t5-3}{T5.3}{the successor}
+\[ n + 1 := (n{+}1), \qquad (u + n) + 1 := u + (n{+}1), \qquad (\ell \sqcup \ell') + 1 := (\ell + 1) \sqcup (\ell' + 1) \]
+\src{theory.md \S5, ``Levels''}{level.ts \code{levelSucc}}
+\end{rul}
+
+\begin{rul}{t5-4}{T5.4}{the order of levels}
+\[ \ell \le \ell' \quad:\Longleftrightarrow\quad \ell \sqcup \ell' \jeq \ell' \]
+\src{theory.md \S5, ``Levels''}{level.ts \code{levelFitsIn}}
+\end{rul}
+
+\begin{rul}{t5-5}{T5.5}{substitution of a level}
+\[ n\sub{\ell}{u} = n, \qquad (u + n)\sub{\ell}{u} = \ell + n, \qquad (v + n)\sub{\ell}{u} = v + n \ (v \ne u), \qquad (\ell_1 \sqcup \ell_2)\sub{\ell}{u} = \ell_1\sub{\ell}{u} \sqcup \ell_2\sub{\ell}{u} \]
+\src{theory.md \S5, ``Levels''}{level.ts \code{levelInst}; a declaration's own parameters stand for themselves: check.ts \code{scopeOf}}
+\end{rul}
+
+\begin{rul}{t5-6}{T5.6}{a declaration is admitted at symbolic levels}
+\[ \inferrule{\bar u \text{ pairwise distinct} \\ \cdot \vdash_{\bar u} \J \ \text{ (with } \bar u \text{ as symbols)}}{\cdot \vdash \J\sub{\bar\ell}{\bar u} \ \text{ for every } \bar\ell} \]
+Each instance, at closed levels or at the levels of another declaration, is derivable by substitution.
+\src{theory.md \S5, ``Levels''}{level.ts \code{levelInst}; check.ts \code{scopeOf}}
+\end{rul}
+
+% ======================================================================
+\section{\texorpdfstring{$\Pi$}{Pi} and \texorpdfstring{$\lambda$}{lambda}}\label{sec:pi}
+
+The framework has four products, J2 to J5. The type former $\Pi$ (P1) is a constant into
+$\tp{\ell}$, with an isomorphism $\lam \dashv \app$ to the product J2 at $\tm{}$. The raw
+$(x : A) \to B$ is the type former when both sides are types, and otherwise the product
+that its domain calls for (R1).
+
+\subsection{The four products}
+
+\begin{rul}{j2-f}{J2.f}{the product over a form}
+\[ \inferrule{\Gamma \vdash J \form \\ \Gamma, x : J \vdash J' \form}{\Gamma \vdash \prd{x}{J}{J'} \form} \]
+\src{theory.md \S6, J2}{check.ts \code{sortOf}, \code{piSort}: a $\Pi$ with a pretype on a side is a pretype}
+\end{rul}
+
+\begin{rul}{j3-f}{J3.f}{the product over $\I$}
+\[ \inferrule{\Gamma, i : \I \vdash J \form}{\Gamma \vdash \prd{i}{\I}{J} \form} \]
+\src{theory.md \S6, J3}{check.ts \code{piSort}, the arm at $\I$: always a pretype}
+\end{rul}
+
+\begin{rul}{j4-f}{J4.f}{the product over $\F$}
+\[ \inferrule{\Gamma, \alpha : \F \vdash J \form}{\Gamma \vdash \prd{\alpha}{\F}{J} \form} \]
+\src{theory.md \S6, J4}{check.ts \code{piSort}, the arm at $\F$}
+\end{rul}
+
+\begin{rul}{j5-f}{J5.f}{the partial form}
+\[ \inferrule{\Gamma \vdash \varphi : \F \\ \Gamma, [\varphi] \vdash J \form}{\Gamma \vdash \partl{\varphi}{J} \form} \]
+\src{theory.md \S6, J5}{check.ts \code{piSort}, the arm at PrfTy: the codomain once in each clause of $\varphi$ (\code{under})}
+\end{rul}
+
+\begin{rul}{f3}{F3}{partial elements are a product over a proof}
+\[ \partl{\varphi}{J} \;:=\; \textstyle\prod_{z : [\varphi]} J, \qquad\text{abstraction } [\varphi] \mapsto t, \text{ application } f(\pfs) \text{ written (D21).} \]
+\src{theory.md \S2, F3}{check.ts \code{infer}, the arm at Pi; \code{sortOf}, \code{piSort}}
+\end{rul}
+
+\begin{rul}{j2-i}{J2.i}{abstraction}
+\[ \inferrule{\Gamma, x : J \vdash t : J'}{\Gamma \vdash (x \mapsto t) : \prd{x}{J}{J'}} \]
+\src{theory.md \S6, J2}{check.ts \code{checkLam}, at Lam}
+\end{rul}
+
+\begin{rul}{j3-i}{J3.i}{abstraction over a dimension}
+\[ \inferrule{\Gamma, i : \I \vdash t : J}{\Gamma \vdash (i \mapsto t) : \prd{i}{\I}{J}} \]
+\src{theory.md \S6, J3}{check.ts \code{checkLam}, at ILam}
+\end{rul}
+
+\begin{rul}{j4-i}{J4.i}{abstraction over a cofibration}
+\[ \inferrule{\Gamma, \alpha : \F \vdash t : J}{\Gamma \vdash (\alpha \mapsto t) : \prd{\alpha}{\F}{J}} \]
+\src{theory.md \S6, J4}{check.ts \code{checkLam}, at CLam}
+\end{rul}
+
+\begin{rul}{j5-i}{J5.i}{abstraction over a proof}
+\[ \inferrule{\Gamma, [\varphi] \vdash t : J}{\Gamma \vdash ([\varphi] \mapsto t) : \partl{\varphi}{J}} \]
+The raw $\lambda[\varphi'].\,M$ keeps its $\varphi'$; the kernel asks
+$\Gamma \vdash \varphi' \jeq \varphi : \F$ (both ways entailed in the branch, \texttt{cof.ts} \code{cofEquiv}), and
+checks $M$ once in each clause of $\varphi'$ (R3).
+\src{theory.md \S6, J5}{check.ts \code{checkLam}, at LamP}
+\end{rul}
+
+\begin{rul}{j2-e}{J2.e}{application}
+\[ \inferrule{\Gamma \vdash f : \prd{x}{J}{J'} \\ \Gamma \vdash a : J}{\Gamma \vdash f(a) : J'\sub{a}{x}} \]
+\src{theory.md \S6, J2}{check.ts \code{infer}, the arm at App, with \code{checkArg}}
+\end{rul}
+
+\begin{rul}{j3-e}{J3.e}{application to a dimension}
+\[ \inferrule{\Gamma \vdash f : \prd{i}{\I}{J} \\ \Gamma \vdash r : \I}{\Gamma \vdash f(r) : J\sub{r}{i}} \]
+\src{theory.md \S6, J3}{check.ts \code{infer}, the arm at App; \code{checkArg}, the arm at $\I$}
+\end{rul}
+
+\begin{rul}{j4-e}{J4.e}{application to a cofibration}
+\[ \inferrule{\Gamma \vdash f : \prd{\alpha}{\F}{J} \\ \Gamma \vdash \psi : \F}{\Gamma \vdash f(\psi) : J\sub{\psi}{\alpha}} \]
+\src{theory.md \S6, J4}{check.ts \code{infer}, the arm at App; \code{checkArg}, the arm at $\F$}
+\end{rul}
+
+\begin{rul}{j5-e}{J5.e}{application to the proof}
+\[ \inferrule{\Gamma \vdash f : \partl{\varphi}{J} \\ \Gamma \vdash \varphi \tru}{\Gamma \vdash f(\pfs) : J} \]
+\src{theory.md \S6, J5}{check.ts \code{infer}, the arm at App; \code{checkArg}, the arm at PrfTy: the argument is $\pfs$ and $\varphi$ holds}
+\end{rul}
+
+\begin{rul}{j2-beta}{J2.$\beta$}{computation}
+\[ \inferrule{\Gamma, x : J \vdash t : J' \\ \Gamma \vdash a : J}{\Gamma \vdash (x \mapsto t)(a) \jeq t\sub{a}{x} : J'\sub{a}{x}} \]
+The kernel computes left to right: it instantiates the closure with the value of $a$.
+\src{theory.md \S6, J2}{eval.ts \code{apply}, \code{inst}}
+\end{rul}
+
+\begin{rul}{j3-beta}{J3.$\beta$}{computation at a dimension}
+\[ \inferrule{\Gamma, i : \I \vdash t : J \\ \Gamma \vdash r : \I}{\Gamma \vdash (i \mapsto t)(r) \jeq t\sub{r}{i} : J\sub{r}{i}} \]
+\src{theory.md \S6, J3}{eval.ts \code{apply}, \code{inst}}
+\end{rul}
+
+\begin{rul}{j4-beta}{J4.$\beta$}{computation at a cofibration}
+\[ \inferrule{\Gamma, \alpha : \F \vdash t : J \\ \Gamma \vdash \psi : \F}{\Gamma \vdash (\alpha \mapsto t)(\psi) \jeq t\sub{\psi}{\alpha} : J\sub{\psi}{\alpha}} \]
+\src{theory.md \S6, J4}{eval.ts \code{apply}, \code{inst}}
+\end{rul}
+
+\begin{rul}{j5-beta}{J5.$\beta$}{computation at the proof}
+\[ \inferrule{\Gamma, [\varphi] \vdash t : J \\ \Gamma \vdash \varphi \tru}{\Gamma \vdash ([\varphi] \mapsto t)(\pfs) \jeq t : J} \]
+\src{theory.md \S6, J5}{eval.ts \code{apply}, \code{inst}}
+\end{rul}
+
+\begin{rul}{j2-eta}{J2.$\eta$}{extensionality}
+\[ \inferrule{\Gamma \vdash f : \prd{x}{J}{J'}}{\Gamma \vdash f \jeq (x \mapsto f(x)) : \prd{x}{J}{J'}} \]
+The kernel decides it by comparing $f(x)$ and $g(x)$ at a fresh $x$.
+\src{theory.md \S6, J2}{conv.ts \code{convStep}, the arm at Pi}
+\end{rul}
+
+\begin{rul}{j3-eta}{J3.$\eta$}{extensionality over $\I$}
+\[ \inferrule{\Gamma \vdash f : \prd{i}{\I}{J}}{\Gamma \vdash f \jeq (i \mapsto f(i)) : \prd{i}{\I}{J}} \]
+\src{theory.md \S6, J3}{conv.ts \code{convStep}, the arm at Pi}
+\end{rul}
+
+\begin{rul}{j4-eta}{J4.$\eta$}{extensionality over $\F$}
+\[ \inferrule{\Gamma \vdash f : \prd{\alpha}{\F}{J}}{\Gamma \vdash f \jeq (\alpha \mapsto f(\alpha)) : \prd{\alpha}{\F}{J}} \]
+\src{theory.md \S6, J4}{conv.ts \code{convStep}, the arm at Pi}
+\end{rul}
+
+\begin{rul}{j5-eta}{J5.$\eta$}{extensionality over a proof}
+\[ \inferrule{\Gamma \vdash f : \partl{\varphi}{J}}{\Gamma \vdash f \jeq ([\varphi] \mapsto f(\pfs)) : \partl{\varphi}{J}} \]
+The kernel compares $f(\pfs)$ and $g(\pfs)$ once in each clause of $\varphi$; with no clause the two are equal.
+\src{theory.md \S6, J5}{conv.ts \code{convStep}, the arm at Pi, under each clause: \code{underCof}}
+\end{rul}
+
+\subsection{The type former \texorpdfstring{$\Pi$}{Pi}}
+
+\begin{rul}{p1-f}{P1.f}{formation}
+\[ \inferrule{\Gamma \vdash A : \tp{\ell_1} \\ \Gamma, x : \tm{A} \vdash B : \tp{\ell_2}}{\Gamma \vdash \Pi_{\ell_1,\ell_2}(A, x \mapsto B) : \tp{\ell_1 \sqcup \ell_2}} \]
+\src{theory.md \S8, P1}{see F3: check.ts \code{infer}, the arm at Pi}
+\end{rul}
+
+\begin{rul}{p1-i}{P1.i}{introduction}
+\[ \inferrule{\Gamma \vdash f : \prd{x}{\tm{A}}{\tm{B}}}{\Gamma \vdash \lam(f) : \tm{\Pi(A, B)}} \]
+\src{theory.md \S8, P1}{see J2.i: check.ts \code{checkLam}}
+\end{rul}
+
+\begin{rul}{p1-e}{P1.e}{elimination}
+\[ \inferrule{\Gamma \vdash g : \tm{\Pi(A, B)}}{\Gamma \vdash \app(g) : \prd{x}{\tm{A}}{\tm{B}}} \]
+\src{theory.md \S8, P1}{see J2.e: check.ts \code{infer}, the arm at App}
+\end{rul}
+
+\begin{rul}{p1-beta}{P1.$\beta$}{computation}
+\[ \inferrule{\Gamma \vdash f : \prd{x}{\tm{A}}{\tm{B}}}{\Gamma \vdash \app(\lam(f)) \jeq f : \prd{x}{\tm{A}}{\tm{B}}} \]
+\src{theory.md \S8, P1}{see J2.$\beta$: eval.ts \code{apply}}
+\end{rul}
+
+\begin{rul}{p1-eta}{P1.$\eta$}{extensionality}
+\[ \inferrule{\Gamma \vdash g : \tm{\Pi(A, B)}}{\Gamma \vdash \lam(\app(g)) \jeq g : \tm{\Pi(A, B)}} \]
+\src{theory.md \S8, P1}{see J2.$\eta$: conv.ts \code{convStep}, the arm at Pi}
+\end{rul}
+
+\begin{rul}{p2}{P2}{lines}
+\[ (i : \I) \to A \text{ is the form } \prd{i}{\I}{\tm{A}}\ \text{(J3), not a type; the type of lines is } \Ext\,(i).\,A\,[\,]\ \text{(P4, no face).} \]
+\src{theory.md \S8, P2}{see F3: check.ts \code{piSort}, the arm at $\I$}
+\end{rul}
+
+% ======================================================================
+\section{\texorpdfstring{$\cst{let}$}{let} and annotation}\label{sec:let}
+
+$\Let$ and $\The$ are syntax of annotated terms, not declarations ($\Delta$2). The body of a $\Let$
+is typed with $x$ \emph{defined} as $t$, not opaque. The variable $x$ is a term variable: it stands
+in $u$ only where a term stands, never where a dimension, a cofibration or a proof does.
+No $\Let$ binds a dimension.
+
+\begin{rul}{delta2-1}{$\Delta$2.1}{typing of $\Let$}
+\[ \inferrule{\Gamma \vdash t : J \\ \Gamma \vdash u\sub{t}{x} : J'' \\ x \text{ stands in } u \text{ only where a term stands}}{\Gamma \vdash (\Let\ x : J = t\ \cst{in}\ u) : J''} \]
+The opaque rule ($\Gamma, x : J \vdash u : J'$ gives $u\sub{t}{x} : J'\sub{t}{x}$) is a special case, by J9.
+\src{theory.md \S8, $\Delta$2}{check.ts \code{letType}, and the arms at Let of \code{check} and \code{infer}}
+\end{rul}
+
+\begin{rul}{delta2-2}{$\Delta$2.2}{a $\Let$ computes}
+\[ \inferrule{\Gamma \vdash (\Let\ x : J = t\ \cst{in}\ u) : J''}{\Gamma \vdash (\Let\ x : J = t\ \cst{in}\ u) \jeq u\sub{t}{x} : J''} \]
+The kernel computes left to right: it evaluates $u$ in the environment extended by the value of $t$.
+\src{theory.md \S8, $\Delta$2}{eval.ts \code{evaluate}, the arm at Let}
+\end{rul}
+
+\begin{rul}{delta2-3}{$\Delta$2.3}{typing of $\The$}
+\[ \inferrule{\Gamma \vdash J \form \\ \Gamma \vdash t : J}{\Gamma \vdash \The\ J\ t : J} \]
+$J$ is any form.
+\src{theory.md \S8, $\Delta$2}{check.ts \code{infer}, the arm at The}
+\end{rul}
+
+\begin{rul}{delta2-4}{$\Delta$2.4}{an annotation computes}
+\[ \inferrule{\Gamma \vdash t : J}{\Gamma \vdash \The\ J\ t \jeq t : J} \]
+\src{theory.md \S8, $\Delta$2}{eval.ts \code{evaluate}, the arm at The}
+\end{rul}
+
+\begin{rul}{delta2-5}{$\Delta$2.5}{a $\Let$ where a form stands}
+\[ \inferrule{\Gamma \vdash t : J \\ \Gamma \vdash J'\sub{t}{x} \form \\ x \text{ stands in } J' \text{ only where a term stands}}{\Gamma \vdash (\Let\ x : J = t\ \cst{in}\ J') \form} \]
+\src{theory.md \S8, $\Delta$2}{check.ts \code{letType}, and the arm at Let of \code{sortOf}}
+\end{rul}
+
+\begin{rul}{delta2-6}{$\Delta$2.6}{that form computes}
+\[ \inferrule{\Gamma \vdash (\Let\ x : J = t\ \cst{in}\ J') \form}{\Gamma \vdash (\Let\ x : J = t\ \cst{in}\ J') \jeq J'\sub{t}{x} \form} \]
+\src{theory.md \S8, $\Delta$2}{eval.ts \code{evaluate}, the arm at Let}
+\end{rul}
+% ======================================================================
+\section{Records and projections}\label{sec:records}
+
+\subsection{Telescopes}
+
+\begin{rul}{m1}{M1}{a telescope of types}
+\[ \inferrule{\Gamma, x_1 : \tm{A_1}, \dots, x_{k-1} : \tm{A_{k-1}} \vdash A_k : \tp{\ell_k} \quad (k = 1, \dots, n)}{\Gamma \vdash (x_1 : A_1 \mathbin{@} \ell_1) \dots (x_n : A_n \mathbin{@} \ell_n) \tele} \]
+$n \ge 0$. Every entry is a type: none is one of the forms J2 to J7, and none is $\I$, $\F$ or $[\varphi]$.
+$\Theta \le \ell$ means $\ell_k \le \ell$ for each $k$. The raw telescope drops the $@\,\ell_k$ (R6).
+\src{theory-data.md \S14, M1}{check.ts \code{checkTele}, and the arm at RecTy of \code{infer}}
+\end{rul}
+
+\begin{rul}{m2}{M2}{a tuple}
+\[ \Gamma \vdash \bar t : \Theta \quad:\Longleftrightarrow\quad \Gamma \vdash t_k : \tm{A_k\sub{\bar t_{<k}}{\bar x_{<k}}} \ \text{ for each } k \]
+$\bar t \jeq \bar t' : \Theta$ is componentwise. $\Gamma, \bar x : \Theta$ is $\Gamma$ extended by the $n$ variables.
+$\partl{\varphi}{\Theta}$ and $\prd{z}{\I}{\Theta}$ are read componentwise too.
+\src{theory-data.md \S14, M2}{check.ts \code{checkAgainstTele}, \code{checkRecord}}
+\end{rul}
+
+\begin{rul}{m3}{M3}{iterated $\Pi$ and product}
+\[ \Pi^*(\Theta; B) := \Pi(A_1, x_1 \mapsto \Pi(A_2, x_2 \mapsto \dots B)) : \tp{\ell_1 \sqcup \dots \sqcup \ell_n \sqcup \ell}, \qquad \Pi^*(\cdot; B) := B \]
+for $\Gamma, \bar x : \Theta \vdash B : \tp{\ell}$. $\lam^*(\bar x \mapsto t)$ is the iterated $\lam$, and $f\,\bar t$ the
+iterated application. For a form $J$, $\prd{\bar x}{\Theta}{J}$ is J2 iterated.
+\src{theory-data.md \S14, M3}{no code: notation}
+\end{rul}
+
+\subsection{The type former \texorpdfstring{$\Rec$}{Rec}}
+
+\begin{rul}{p3-f}{P3.f}{formation}
+\[ \inferrule{\Gamma \vdash (f_1 : A_1 \mathbin{@} \ell_1) \dots (f_n : A_n \mathbin{@} \ell_n) \tele \\ f_1, \dots, f_n \text{ pairwise distinct}}{\Gamma \vdash \Rec(f_1 : A_1, \dots, f_n : A_n) : \tp{\ell_1 \sqcup \dots \sqcup \ell_n}} \]
+With $n = 0$ the record is at $\tp{0}$. The names and their order are part of the former.
+\src{theory.md \S8, P3}{check.ts \code{infer}, the arm at RecTy; declared records: see $\Delta$4a}
+\end{rul}
+
+\begin{rul}{p3-i}{P3.i}{introduction}
+\[ \inferrule{\Gamma \vdash \bar t : \Theta}{\Gamma \vdash \rec(\bar t) : \tm{\Rec(\Theta)}} \]
+\src{theory.md \S8, P3}{check.ts \code{checkRecord}}
+\end{rul}
+
+\begin{rul}{p3-e}{P3.e}{projection}
+\[ \inferrule{\Gamma \vdash t : \tm{\Rec(\Theta)} \\ 1 \le k \le n}{\Gamma \vdash t.f_k : \tm{A_k\sub{t.f_1, \dots, t.f_{k-1}}{\bar x_{<k}}}} \]
+A projection takes the \emph{name} $f_k$.
+\src{theory.md \S8, P3}{check.ts \code{infer}, the arm at Proj, with data.ts \code{recordFields}}
+\end{rul}
+
+\begin{rul}{p3-beta}{P3.$\beta$}{computation}
+\[ \inferrule{\Gamma \vdash \bar t : \Theta}{\Gamma \vdash \rec(\bar t).f_k \jeq t_k : \tm{A_k\sub{\bar t_{<k}}{\bar x_{<k}}}} \]
+\src{theory.md \S8, P3}{eval.ts \code{proj}}
+\end{rul}
+
+\begin{rul}{p3-eta}{P3.$\eta$}{extensionality}
+\[ \inferrule{\Gamma \vdash t : \tm{\Rec(\Theta)}}{\Gamma \vdash t \jeq \rec(t.f_1, \dots, t.f_n) : \tm{\Rec(\Theta)}} \]
+The kernel compares two elements field by field, so the record with no field has one element.
+\src{theory.md \S8, P3}{conv.ts \code{conv}, the arm at a record type}
+\end{rul}
+
+\subsection{Declared records}
+
+\begin{rul}{delta4}{$\Delta$4}{a record declaration is admitted}
+\[ \inferrule{\cdot \vdash_\Sigma \Gamma_P \tele \\ \bar p : \Gamma_P \vdash_\Sigma \Theta \tele \\ \Theta \le \ell \\ \text{the field names of } \Theta \text{ pairwise distinct}}{\Sigma \vdash \cst{record}\ R\,\{\bar u\}\,\Gamma_P \mathbin{\triangleright} \ell \mathbin{;} \Theta \ \text{ admitted}} \]
+Every parameter and field is a type. It is judged over the earlier table $\Sigma$, so a record is not recursive.
+\src{theory.md \S8, $\Delta$4}{kernel.ts \code{addRecord}}
+\diff{kernel stricter}{$\Delta$4}{parameter and field names together must be distinct}{%
+\code{addRecord} asks that the names of the parameters and of the fields, taken together, are pairwise
+distinct. $\Delta$4a asks only that the field names differ. \texttt{theory-data.md} \S21.3 records that
+both of AnTT's checkers refuse such raw text too. Evidence: kernel.ts 162--165.}
+\end{rul}
+
+\begin{rul}{delta4a}{$\Delta$4a}{what a record declaration adds}
+\[ R\{\bar u\} : \tm{\Pi^*(\Gamma_P; \Type{\ell})}; \qquad \rec_R : \Theta\sub{\bar p}{} \cong \tm{R\,\bar p} \ \text{(P3's isomorphism, with } n \text{ projections, } \beta \text{ and } \eta\text{)}; \]
+and M6's two equations, with $z.\,R\,\bar p(z)$ for the line and $\Theta\sub{\bar p(z)}{}$ for the telescope.
+A declared record has its own identity (D10). The raw literal and projection drop $\bar\ell$ and $\bar p$ (R4, K9).
+\src{theory-data.md \S21.3, $\Delta$4a}{kernel.ts \code{addRecord}}
+\end{rul}
+% ======================================================================
+\section{Data types}\label{sec:data}
+
+A data declaration $\mathcal D$ has this annotated form (\texttt{theory-data.md} \S17.1):
+\[ \mathcal D ::= \cst{data}\,\{\bar u\}\ \Gamma_P \mathbin{\triangleright} \ell \mathbin{;} (X_\sigma : \Delta_\sigma)_\sigma \mathbin{;} c_1 : \mathcal C_1, c_2 : \mathcal C_2, \dots \qquad \mathcal C ::= (\Phi \mathbin{;} \bar\imath \mathbin{;} \sigma \mathbin{;} \bar e \mathbin{;} \xi_1 \mapsto m_1, \xi_2 \mapsto m_2, \dots) \]
+A field is \emph{external}, $\cst{ext}\,(x : A \mathbin{@} \nu)^\mu$, or \emph{recursive}, $\cst{rec}\,(x : (\bar v : \Psi) \to X_\tau\,\bar e')^\mu$,
+with a mark $\mu \in \{\cst{hcom}, \cst{com}\}$. A constructor with no dimension parameter is a \emph{point constructor};
+one with at least one is a \emph{path constructor}. $\cst{ext}(\Phi)$ is the telescope of the external fields of $\Phi$.
+$\Fl$ is the fields as a telescope over $\bar p : \Gamma_P$: $(x : A \mathbin{@} \nu)$ for an external field and
+$(x : \Pi^*(\Psi; X_\tau\,\bar p\,\bar e') \mathbin{@} \ell)$ for a recursive one. $\Sigma$ is the table before the
+declaration, and $\vdash_\Sigma$ is a judgment over $\Sigma$ alone. A declaration is \emph{plain} if no constructor has a
+dimension parameter and every $\Delta_\sigma$ is empty. It is \emph{closed} if $\Gamma_P$ and every $\Delta_\sigma$ are empty.
+The faces (S6 to S9) and boundary terms are in Section~\ref{sec:hit}; the Kan operations at data types are in
+Section~\ref{sec:kan-data}.
+
+\subsection{When a declaration is admitted}
+
+\begin{rul}{s1}{S1}{parameters}
+\[ \cdot \vdash_\Sigma \Gamma_P \tele \]
+The levels of the parameters are not bounded by $\ell$.
+\src{theory-data.md \S17.2, S1}{kernel.ts \code{addData}: the parameters, by check.ts \code{checkTele}}
+\end{rul}
+
+\begin{rul}{s2}{S2}{sorts}
+\[ \bar p : \Gamma_P \vdash_\Sigma \Delta_\sigma \tele \qquad \Delta_\sigma \le \ell \qquad \text{for each sort } \sigma \]
+\src{theory-data.md \S17.2, S2}{kernel.ts \code{addData}: each sort's indices, by check.ts \code{checkTele}}
+\end{rul}
+
+\begin{rul}{s3}{S3}{an external field}
+\[ \bar p : \Gamma_P, \cst{ext}(f_{<k}) \vdash_\Sigma A : \tp{\nu} \qquad \nu \le \ell \qquad \text{for } f_k = \cst{ext}\,(x : A \mathbin{@} \nu) \]
+\src{theory-data.md \S17.2, S3}{kernel.ts \code{addData}, the loop over the fields; scope: kernel.ts \code{walkData}}
+\end{rul}
+
+\begin{rul}{s4}{S4}{a recursive field}
+\[ \bar p : \Gamma_P, \cst{ext}(f_{<k}) \vdash_\Sigma \Psi \tele \qquad \Psi \le \ell \qquad \bar p : \Gamma_P, \cst{ext}(f_{<k}), \bar v : \Psi \vdash_\Sigma \bar e' : \Delta_\tau \]
+for $f_k = \cst{rec}\,(x : (\bar v : \Psi) \to X_\tau\,\bar e')$.
+\src{theory-data.md \S17.2, S4}{kernel.ts \code{addData}, the loop over the fields; scope: kernel.ts \code{walkData}}
+\end{rul}
+
+\begin{rul}{s5}{S5}{the target}
+\[ \bar p : \Gamma_P, \cst{ext}(\Phi) \vdash_\Sigma \bar e : \Delta_\sigma \]
+\src{theory-data.md \S17.2, S5}{kernel.ts \code{addData}, the target; scope: kernel.ts \code{walkData}}
+\end{rul}
+
+\begin{rul}{s10}{S10}{marks}
+\[ \mu_k = \cst{hcom} \quad\text{only if the type of field } k \text{ in } \Fl \text{ is a type over } \bar p : \Gamma_P \text{ alone} \]
+R13 says how the kernel finds the marks from the text.
+\src{theory-data.md \S17.2, S10}{kan.ts \code{fieldByCom}: the marks are read only by G1}
+\end{rul}
+
+\begin{rul}{s11}{S11}{the self-check}
+The kernel also types everything that \S18 and \S19 derive from the declaration, and compares the two sides of
+E1 and E2, before it admits the declaration. A failure is a fault of the kernel (Internal), not of the declaration.
+AnTT says that only its old kernel built with debug assertions does this.
+\src{theory-data.md \S17.2, S11}{no code}
+\diff{not implemented}{S11, K7}{no installation self-check}{%
+\code{addData} ends with \code{checkFaces}: the kernel does no self-check, and admits on S1 to S10, like a build of
+AnTT's kernel without debug assertions. So K7 is a claim with no instance that this kernel decides.
+Evidence: kernel.ts 177--225.}\label{diff:s11}
+\end{rul}
+
+\begin{rul}{17-2}{17.2}{a declaration is admitted on S1 to S10}
+\[ \inferrule{\text{S1} \\ \text{S2} \\ \text{S3, S4 (each field)} \\ \text{S5} \\ \text{S6 to S9 (each face)} \\ \text{S10}}{\Sigma \vdash \mathcal D \text{ admitted}} \]
+Strict positivity is S3, S4 and S5: they are judged over $\Sigma$, in a context without the recursive fields.
+Every parameter, index, field and infinitary domain is a type (M1). Dimensions come after all fields.
+\src{theory-data.md \S17.2}{kernel.ts \code{addData}, in the order of its checks; plain and closed: kan.ts \code{isPlain}, \code{isClosed}}
+\end{rul}
+
+\begin{rul}{delta3}{$\Delta$3}{a data declaration is admitted}
+\[ \inferrule{\text{S1 to S10 for } \mathcal D \text{ over } \Sigma}{\Sigma \vdash \cst{data}\ X\,\{\bar u\}\,(\bar p : \Gamma_P) : (\bar e : \Delta) \to \Type{\ell}, \dots \ \text{ admitted}} \]
+with several families, constructors and path constructors. The level of every index, field and infinitary domain is
+at most $\ell$ (D7).
+\src{theory.md \S8, $\Delta$3}{kernel.ts \code{addData}}
+\end{rul}
+
+\begin{rul}{delta3a}{$\Delta$3a}{what a data declaration adds}
+\[ \inferrule{\text{S1 to S10}}{\Sigma + \mathcal D := \Sigma \text{ with N1 to N7, and the equations N4, E1 to E5, G1 to G8, and no others}} \]
+\src{theory-data.md \S21.3, $\Delta$3a}{kernel.ts \code{addData}}
+\end{rul}
+
+\begin{rul}{p8}{P8}{data, in the table of formers}
+\[ \text{formers: N1 to N7 (\S18)} \qquad \text{Kan equations: G1 to G8 (\S20)} \qquad \text{a schema of declarations: } \Delta3 \]
+The thesis has weak booleans and one higher inductive type, the circle; AnTT has a schema (D12, D14).
+\src{theory.md \S8, P8}{kernel.ts \code{addData}}
+\end{rul}
+
+\begin{rul}{18-1}{18.1}{the stages}
+\[ \Sigma_0 := \Sigma + \text{N1} + \text{N5} \qquad \Sigma_j := \Sigma_{j-1} + c_j\ (\text{N2 or N3}) + \text{N4 of } c_j \qquad \Sigma + \mathcal D := \Sigma_n + \text{N6} + \text{N7} + \text{G1 to G8} + \text{E1 to E5} \]
+$\cst{hcom}$ and $\cst{coe}$ are there at every stage (H4), with H5; what the stages leave to the end is every equation
+that computes them at a sort. S8 and S9 for the $j$-th constructor are judged over $\Sigma_{j-1}$.
+The kernel has no stages: \code{addData} installs the whole declaration to type the faces, and removes it again if
+they fail. \texttt{theory-data.md} \S17.2 argues that this judges the same, because by S7 a face mentions no later
+constructor and no eliminator, and no G row fires on a boundary term.
+\src{theory-data.md \S18.1}{none: kernel.ts \code{addData} installs the whole declaration; globals.ts \code{remove}}
+\end{rul}
+
+\subsection{The constants}
+
+Every constant is schematic in $\bar u$. In a raw term the arguments in \textbf{bold} in \texttt{theory-data.md}
+\S18.2 are kept.
+
+\begin{rul}{n1}{N1}{the former of a sort}
+\[ X_\sigma\{\bar u\} : \tm{\Pi^*(\Gamma_P; \Pi^*(\Delta_\sigma; \Type{\ell}))} \]
+A constant at a type (D16). So $X_\sigma\{\bar\ell\}\,\bar p\,\bar\delta$ is an element of $\tm{\Type{\ell}}$, that is, of $\tp{\ell}$ (T4).
+\src{theory-data.md \S18.2, N1}{data.ts \code{dataFormerType}; eval.ts \code{saturate}, \code{formerArity}; two data types: conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{n2}{N2}{a point constructor}
+\[ c\{\bar u\} : \prd{\bar p}{\Gamma_P}{\prd{\bar x}{\Fl}{\tml{\ell}{X_\sigma\,\bar p\,\bar e}}}, \quad\text{written } c(\bar p; \bar x) \]
+In a raw term it is always applied to all its fields. The target $\bar e$, typed by S5 over $\cst{ext}(\Phi)$, is read over all of $\bar x$.
+\src{theory-data.md \S18.2, N2}{check.ts \code{checkCon}; two constructors: conv.ts \code{convHead}}
+\end{rul}
+
+\begin{rul}{n3}{N3}{a path constructor}
+\[ c\{\bar u\} : \prd{\bar p}{\Gamma_P}{\prd{\bar x}{\Fl}{\prd{\bar\imath}{\I}{\tml{\ell}{X_\sigma\,\bar p\,\bar e}}}}, \quad\text{written } c(\bar p)(\bar x)(\bar r) \]
+A constant at a form (J2 and J3 iterated). It may stand bare or partly applied.
+\src{theory-data.md \S18.2, N3}{data.ts \code{pathConType}; check.ts \code{infer}, the arm at a path constructor; eval.ts \code{pathConstant}; levels and arity: walk.ts \code{walkAt}}
+\end{rul}
+
+\begin{rul}{n4}{N4}{the boundary of a path constructor}
+\[ \inferrule{\Gamma \vdash \bar r : \I \\ \Gamma \vdash \xi_h\sub{\bar r}{\bar\imath} \tru}{\Gamma \vdash c(\bar p)(\bar x)(\bar r) \jeq m_h\sub{\bar r}{\bar\imath} : \tml{\ell}{X_\sigma\,\bar p\,\bar e}} \quad \text{for each face } h \]
+The thesis puts the boundary in the constructor's form, with a silent projection; N3 with N4 has the same content (D21).
+\src{theory-data.md \S18.2, N4}{eval.ts \code{pathCon}; a face that comes to hold in a later branch: eval.ts \code{refire}; two path constructors: conv.ts \code{convHead}}
+\end{rul}
+
+\subsection{The eliminators}
+
+Fix $\bar p : \Gamma_P$. $\kappa$ is one more level parameter, the level of the motives; it is any level.
+
+\begin{rul}{19-1}{19.1}{motives, hypotheses, methods}
+\begin{align*}
+\cst{Mot}_\tau &:= \Pi^*(\bar\delta : \Delta_\tau; \Pi(X_\tau\,\bar p\,\bar\delta, x \mapsto \Type{\kappa})) : \tp{\ell \sqcup (\kappa + 1)}, \qquad P_\tau : \tm{\cst{Mot}_\tau}\\
+\cst{Hyp}(x) &:= \Pi^*(\bar v : \Psi; P_\tau\,\bar e'\,(x\,\bar v)) \qquad \text{for a recursive field } x : (\bar v : \Psi) \to X_\tau\,\bar e'\\
+\Phi^+ &:= \Fl \text{ with } (x^{\mathsf D} : \cst{Hyp}(x)) \text{ directly after each recursive field } x\\
+\cst{Meth}_c &:= \Pi^*(\bar x^+ : \Phi^+; P_\sigma\,\bar e\,c(\bar p; \bar x)) \qquad \text{at a point constructor}\\
+\cst{Meth}_c &:= \Pi^*(\bar x^+ : \Phi^+; \Ext^{|\bar\imath|}_\kappa(\bar\imath \mapsto P_\sigma\,\bar e\,c(\bar p)(\bar x)(\bar\imath); \xi_h \mapsto m_h^{\mathsf D})) \qquad \text{at a path constructor}
+\end{align*}
+$\cst{Meth}_c$ is one extension type (P4) over all the dimensions; its faces are the constructor's, with the
+dependent readings (B1$^{\mathsf D}$ to B6$^{\mathsf D}$) of its terms. It stands over $\bar p$, all the motives
+$\bar P$ and the methods of the earlier constructors.
+\src{theory-data.md \S19.1}{data.ts \code{elimType}, \code{methodType}}
+\end{rul}
+
+\begin{rul}{n7}{N7}{the eliminator of a sort}
+\[ \cst{elim}_\sigma\{\bar u, \kappa\} : \tm{\Pi^*(\Gamma_P; \Pi^*(\bar P : \cst{Mot}; \Pi^*(\bar q : \cst{Meth}; \Pi^*(\bar\delta : \Delta_\sigma; \Pi(X_\sigma\,\bar p\,\bar\delta, x \mapsto P_\sigma\,\bar\delta\,x))))))} \]
+One eliminator for each sort. All take the same parameters, all the motives in the order of the sorts, and all the
+methods in the order of the constructors. A constant at a type (D16). Below, $\elim_\sigma(\bar\delta; t)$ abbreviates
+$\elim_\sigma\{\bar\ell, \kappa\}\,\bar p\,\bar P\,\bar q\,\bar\delta\,t$.
+\src{theory-data.md \S18.2, N7; \S19.1}{data.ts \code{elimType}, \code{methodType}}
+\end{rul}
+
+\begin{rul}{19-3}{19.3}{the hypothesis that the eliminator supplies}
+\[ \cst{act}(x) := \lam^*(\bar v \mapsto \elim_\tau(\bar e'; x\,\bar v)) \qquad \text{for a recursive field } x : (\bar v : \Psi) \to X_\tau\,\bar e' \]
+$\bar x^{\cst{act}}$ is $\bar x$ with $\cst{act}(x)$ directly after each recursive field. The kernel computes a hypothesis
+only when the method uses it.
+\src{theory-data.md \S19.3}{eval.ts \code{hypothesis}}
+\end{rul}
+
+\begin{rul}{e1}{E1}{$\elim$ on a point constructor}
+\[ \inferrule{\Gamma \vdash c(\bar p; \bar x) : \tml{\ell}{X_\sigma\,\bar p\,\bar e}}{\Gamma \vdash \elim_\sigma(\bar e; c(\bar p; \bar x)) \jeq q_c\,\bar x^{\cst{act}} : \tml{\kappa}{P_\sigma\,\bar e\,c(\bar p; \bar x)}} \]
+At the identity family this is J's exact computation rule on $\cst{refl}$ (D12). The kernel's evaluation does not
+read the eliminator's own indices, and does not look whether the constructor builds the eliminator's sort. On a
+checked term these are what the rule writes; AnTT records the same of its own kernel (K10).
+\src{theory-data.md \S19.3, E1}{eval.ts \code{eliminate}}
+\end{rul}
+
+\begin{rul}{e2}{E2}{$\elim$ on a path constructor}
+\[ \inferrule{\Gamma \vdash c(\bar p)(\bar x)(\bar r) : \tml{\ell}{X_\sigma\,\bar p\,\bar e}}{\Gamma \vdash \elim_\sigma(\bar e; c(\bar p)(\bar x)(\bar r)) \jeq (q_c\,\bar x^{\cst{act}}) \eat \bar r : \tml{\kappa}{P_\sigma\,\bar e\,c(\bar p)(\bar x)(\bar r)}} \]
+at every $\bar r$. On a face, E2 forces $\elim_\sigma(\bar e; m_h) \jeq m_h^{\mathsf D}\sub{\cst{act}(x)}{x^{\mathsf D}}$, which is
+already derivable from E1, E3, E4 and E2 at earlier constructors (CH's ElimBnd).
+\src{theory-data.md \S19.3, E2}{eval.ts \code{eliminate}, its last line, with \code{extApp}; the method's type: data.ts \code{methodType}}
+\end{rul}
+
+\begin{rul}{e5}{E5}{any two elements of an empty sort are equal}
+\[ \inferrule{\Gamma \vdash t : \tml{\ell}{X_\sigma\,\bar p} \\ \Gamma \vdash u : \tml{\ell}{X_\sigma\,\bar p} \\ \mathcal D \text{ has no constructor, and } \Delta_\sigma \text{ is empty}}{\Gamma \vdash t \jeq u : \tml{\ell}{X_\sigma\,\bar p}} \]
+$\eta$ for an empty type. It adds no reduction. The kernel takes any two elements of such a sort as equal.
+\src{theory-data.md \S19.3, E5}{conv.ts \code{conv}, the arm at a data type, with data.ts \code{isEmptyDecl}}
+\end{rul}
+
+\begin{rul}{19-4}{19.4}{the saturated form}
+\[ \cst{Elim}_\sigma(\bar C; \bar R; \bar\delta; t) := \elim_\sigma\{\bar\ell, \kappa\}\,\bar p\,\bar P^\circ\,\bar q^\circ\,\bar\delta\,t, \qquad P^\circ_\tau := \lam^*(\bar\delta, x \mapsto C_\tau(\bar\delta)(x)) \]
+with $q^\circ_c := \lam^*(\bar x^+ \mapsto R_c(\bar x^+))$ at a point constructor and
+$q^\circ_c := \lam^*(\bar x^+ \mapsto \elam(\bar\imath \mapsto R_c(\bar x^+)(\bar\imath)))$ at a path constructor.
+Here $C_\tau$ is a framework family into $\tp{\kappa}$ and $R_c$ a framework case. The other way:
+$C_\tau := \bar\delta, x \mapsto P_\tau\,\bar\delta\,x$ and $R_c := \bar x^+, \bar\imath \mapsto \eapp(q_c\,\bar x^+)(\bar\imath)$, equal by $\eta$ (P1, P4).
+It adds no constant and no equation.
+\src{theory-data.md \S19.4}{no code: notation}
+\end{rul}
+
+\subsection{How raw data terms and declarations are read}
+
+\begin{rul}{r8}{R8}{reading: formers, path constructors, eliminators}
+The raw \code{DataTy}, \code{PathCon} and \code{Elim} are the constants N1, N3 and N7 at the levels written, and are
+inferred. The number of level arguments is that of $\bar u$, and one more ($\kappa$, last) for \code{Elim}. What they
+are applied to is read by R1: $\app$ at a type (N1, N7), the framework's application at a form (N3).
+\src{theory-data.md \S21.1, R8}{data.ts \code{dataFormerType}; eval.ts \code{saturate}, \code{formerArity}; two data types: conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{r9}{R9}{reading: point constructors}
+\[ \inferrule{\Gamma \vdash J \jeq \tm{X_\sigma\{\bar\ell\}\,\bar p\,\bar\delta} \\ \Gamma \vdash \bar t \leadsto \bar t' : \Fl\sub{\bar\ell, \bar p}{} \\ \Gamma \vdash \bar e\sub{\bar p, \bar t'}{} \jeq \bar\delta : \Delta_\sigma\sub{\bar p}{}}{\Gamma \vdash \raw{Con}(c, \bar t) \leadsto c\{\bar\ell\}(\bar p; \bar t') \Leftarrow J} \]
+with $c$ a point constructor of $X_\sigma$. It is checked, never inferred. The levels and parameters come from the
+form (R4); this leans on K9.
+\src{theory-data.md \S21.1, R9}{check.ts \code{checkCon}; two constructors: conv.ts \code{convHead}}
+\end{rul}
+
+\begin{rul}{r13}{R13}{reading: a raw declaration}
+A raw declaration (\code{DataSig}) is read part by part in the order of S1 to S5, each part in the context its row
+names. The level $\nu$ of each entry is the level at which its raw type is inferred (R6). The mark $\mu_k$ is
+$\cst{com}$ exactly when the raw type of field $k$, as written, mentions an earlier field, and $\cst{hcom}$ if not.
+Faces are read after the rest, in the context of S8, with the whole declaration in view.
+The kernel checks in its own order (shape of faces, parameters, sorts, then each constructor, then the faces);
+what it admits does not depend on the order, but which refusal it reports does.
+\src{theory-data.md \S21.1, R13}{kernel.ts \code{addData}}
+\end{rul}
+
+\subsection{Names and positivity}
+
+\begin{rul}{names}{names}{names of declarations}
+\begin{gather*}
+\inferrule{n \notin \text{the names of the table and of the kernel's own definitions}}{\text{a definition, record or sort may take the name } n}\\[4pt]
+\inferrule{n \text{ names no definition, record or sort} \\ n \text{ names nothing else in its declaration}}{\text{a constructor may take the name } n}
+\end{gather*}
+Constructors of different declarations may share a name. In the theory a constant is known by its place in the
+table, not by its name: this rule is about raw text (\texttt{signatures.md}, ``Names'').
+\src{this repository: \texttt{docs/RULES.md}, ``Names''}{kernel.ts \code{addData}, \code{fresh}; globals.ts \code{taken}, \code{takenByItem}, \code{KERNEL\_NAMES}; prelude.ts \code{installPrelude}}
+\end{rul}
+
+\begin{rul}{positivity}{positivity}{strict positivity}
+\[ \cst{rec}\,(x : (\bar v : \Psi) \to X_\tau\,\bar e') \qquad \text{with } \Psi \text{ and } \bar e' \text{ judged over } \Sigma \text{ (S4)} \]
+The kernel's form of a data declaration cannot express a negative occurrence: a recursive field gives only its
+domains and its indices, and a sort stands only at the end of its type. So there is nothing to check. The reader,
+which is not trusted, finds the shape in the text (NotStrictlyPositive).
+\src{this repository: \texttt{docs/RULES.md}, ``Strict positivity''}{globals.ts \code{FieldDecl}}
+\end{rul}
+
+% ======================================================================
+\section{Definitions, sealed constants and \texorpdfstring{$\delta$}{delta}}\label{sec:delta}
+
+The theory is relative to a \emph{table} $\Sigma$ of declarations, each admitted over the earlier
+ones. $\vdash_{\bar u}$ marks a judgment derived with the level parameters $\bar u$ as symbols (T5.6).
+
+\begin{rul}{delta1}{$\Delta$1}{a definition is admitted}
+\[ \inferrule{\cdot \vdash_{\bar u} J \form \\ \cdot \vdash_{\bar u} t : J}{\Sigma \vdash d\,\{\bar u\} : J := t \ \text{ admitted}} \]
+$J$ may be any form (J1 to J7). The body is an element: no definition's body is a form.
+\src{theory.md \S8, $\Delta$1}{kernel.ts \code{addDefinition}}
+\end{rul}
+
+\begin{rul}{delta1-1}{$\Delta$1.1}{the constant}
+\[ \inferrule{(d\,\{\bar u\} : J := t) \in \Sigma \\ \Gamma \isctx}{\Gamma \vdash d\{\bar\ell\} : J\sub{\bar\ell}{\bar u}} \]
+\src{theory.md \S8, $\Delta$1}{check.ts \code{infer}, the arm at Def}
+\end{rul}
+
+\begin{rul}{delta1-2}{$\Delta$1.2}{unfolding ($\delta$)}
+\[ \inferrule{(d\,\{\bar u\} : J := t) \in \Sigma \\ \Gamma \isctx}{\Gamma \vdash d\{\bar\ell\} \jeq t\sub{\bar\ell}{\bar u} : J\sub{\bar\ell}{\bar u}} \]
+The kernel keeps a reference to a definition as a \emph{glued} value: the head $d\{\bar\ell\}$ with its
+body beside it. Conversion first compares the heads, and unfolds one side or both only when they differ.
+\src{theory.md \S8, $\Delta$1}{eval.ts \code{defValue}; which side unfolds: conv.ts \code{unfold}}
+\end{rul}
+
+\begin{rul}{delta5}{$\Delta$5}{outside the theory: axioms}
+\[ \inferrule{\cdot \vdash_{\bar u} J \form}{\Sigma \vdash \cst{axiom}\ f\,\{\bar u\} : J \ \text{ admitted}} \qquad\text{adds } \Gamma \vdash f\{\bar\ell\} : J\sub{\bar\ell}{\bar u}, \text{ with no equation.} \]
+An axiom is an explicit opt-in, outside the theory, and the trust report names it (D19). AnTT also has
+admission on trust, late bodies and native operations; this kernel has none of them.
+\src{theory.md \S8, $\Delta$5}{kernel.ts \code{addAxiom}}
+\diff{not implemented}{$\Delta$5, D19}{only axioms: no admission on trust, no late bodies, no native literals or operations}{%
+\code{addAxiom} is the only door of $\Delta$5. The kernel has no admission on trust, no body given later,
+and no native extension (the type \code{Term} has no literal). It is stricter: it has fewer doors than D19 lists.
+Holes are refused (MetaInKernel), as in AnTT. Evidence: kernel.ts 98--120; check.ts 788--789.}\label{diff:delta5}
+\end{rul}
+
+\begin{rul}{delta6}{$\Delta$6}{a sealed constant is admitted}
+\[ \inferrule{\cdot \vdash_{\bar u} \extent{J}{\psi}{a} \form \\ \psi \text{ is a conjunction of proposition symbols } (\Delta6.2)}{\Sigma \vdash \cst{sealed}\ f\,\{\bar u\} : \extent{J}{\psi}{a} \ \text{ admitted}} \]
+\src{theory.md \S8, $\Delta$6 (D25)}{kernel.ts \code{addSealed}, \code{isSymbolFace}}
+\end{rul}
+
+\begin{rul}{delta6-1}{$\Delta$6.1}{the sealed constant}
+\[ \inferrule{(\cst{sealed}\ f\,\{\bar u\} : \extent{J}{\psi}{a}) \in \Sigma \\ \Gamma \isctx}{\Gamma \vdash f\{\bar\ell\} : \extent{J}{\psi}{a}\sub{\bar\ell}{\bar u}} \]
+It has no equation of its own. J6.1 gives $\Gamma, [\psi] \vdash \outs(f\{\bar\ell\}) \jeq a(\pfs) : J$, and nothing where $\psi$ is not true.
+A raw reference to $f$ is read as $\outs(f\{\bar\ell\})$ (R5).
+\src{theory.md \S8, $\Delta$6}{check.ts \code{infer}, the arm at Def; eval.ts \code{defValue}, \code{outS}}
+\end{rul}
+
+\begin{rul}{delta6-2}{$\Delta$6.2}{the shape rule}
+\[ \psi \;::=\; \Ups_p \;\mid\; \top \;\mid\; \psi \wedge \psi \]
+A condition on syntax, as P4's condition on $\varphi$ is.
+\src{theory.md \S8, $\Delta$6}{kernel.ts \code{addSealed}, \code{isSymbolFace}}
+\end{rul}
+
+\begin{rul}{delta7}{$\Delta$7}{a symbol declaration is admitted}
+\[ \inferrule{\psi \text{ is built from } \top,\ \wedge \text{ and the } \Ups_q \text{ of earlier symbol declarations}}{\Sigma \vdash \cst{symbol}\ p \le \psi \ \text{ admitted}} \]
+It has no levels and no form. It adds the constant $\Ups_p$ of C9 and the proof constant of C10.
+\src{theory.md \S8, $\Delta$7 (D25)}{kernel.ts \code{addSymbol}, \code{isSymbolFace}}
+\end{rul}
+
+\begin{rul}{c9}{C9}{proposition symbols}
+\[ \inferrule{(\cst{symbol}\ p \le \psi) \in \Sigma \\ \Gamma \isctx}{\Gamma \vdash \Ups_p : \F} \]
+There is no equation and no proof constant for $\Ups_p$. So $\Gamma \vdash \Ups_p \tru$ is derivable only from
+hypotheses, and the symbols are independent of each other and of $\I$, but for C10's order.
+\src{theory.md \S3, C9}{check.ts \code{checkCof}, the arm at CofSym; walk.ts \code{walk}; cof.ts \code{holds}, the arm at CofSym}
+\end{rul}
+
+\begin{rul}{c10}{C10}{the order on symbols}
+\[ \inferrule{(\cst{symbol}\ p \le \psi) \in \Sigma \\ \Gamma \vdash \Ups_p \tru}{\Gamma \vdash \psi \tru} \]
+No symbol gets a proof in the empty context by it, and no set of symbols becomes inconsistent.
+\emph{Unsealing}: replacing every $\Ups_p$ by $\top$ and every sealed constant by the definition
+$f := \ins(a(\pfs))$ maps each derivation to a derivation over a table with no seals (\texttt{theory.md} \S8).
+\src{theory.md \S3, C10}{kernel.ts \code{addSymbol}; globals.ts \code{symbolEntails}; cof.ts \code{Branch}, its \code{withSymbol}}
+\end{rul}
+
+% ======================================================================
+\section{Conversion}\label{sec:conv}
+
+The theory's equality is the framework's: an equivalence and a congruence, stable under substitution
+(F6). The kernel decides it by evaluation to values and a comparison of values part by part, with
+$\eta$ at function, record, extension, subtype, V and composite types (\texttt{conv.ts}).
+
+\begin{rul}{f6}{F6}{equality is an equivalence and a congruence}
+\begin{mathpar}
+\inferrule{\Gamma \vdash t : J}{\Gamma \vdash t \jeq t : J} \and
+\inferrule{\Gamma \vdash t \jeq t' : J}{\Gamma \vdash t' \jeq t : J} \and
+\inferrule{\Gamma \vdash t \jeq t' : J \\ \Gamma \vdash t' \jeq t'' : J}{\Gamma \vdash t \jeq t'' : J} \and
+\inferrule{\Gamma \vdash \bar a \jeq \bar a' \ \text{(each argument at its form)}}{\Gamma \vdash c(\bar a) \jeq c(\bar a') : J}
+\end{mathpar}
+for every constant $c$ of the signature; stability under substitution is J9.
+\src{theory.md \S2, F6}{conv.ts \code{conv}, \code{convTy}, \code{convSpine}: values are compared part by part}
+\end{rul}
+
+\begin{rul}{j8-a1}{J8.a1}{equality of forms: reflexivity}
+\[ \inferrule{\Gamma \vdash J \form}{\Gamma \vdash J \jeq J \form} \]
+\src{theory.md \S6, J8}{no code: a law of the decided relation}
+\end{rul}
+
+\begin{rul}{j8-a2}{J8.a2}{symmetry}
+\[ \inferrule{\Gamma \vdash J \jeq J' \form}{\Gamma \vdash J' \jeq J \form} \]
+\src{theory.md \S6, J8}{no code: a law of the decided relation}
+\end{rul}
+
+\begin{rul}{j8-a3}{J8.a3}{transitivity}
+\[ \inferrule{\Gamma \vdash J \jeq J' \form \\ \Gamma \vdash J' \jeq J'' \form}{\Gamma \vdash J \jeq J'' \form} \]
+\src{theory.md \S6, J8}{no code: a law of the decided relation}
+\end{rul}
+
+\begin{rul}{j8-b}{J8.b}{equal types have equal forms}
+\[ \inferrule{\Gamma \vdash A \jeq B : \tp{\ell}}{\Gamma \vdash \tml{\ell}{A} \jeq \tml{\ell}{B} \form} \]
+It is not asserted that $\tm{}$ is injective, nor any other former. The kernel compares two types part by
+part, which assumes injectivity of the formers (K0).
+\src{theory.md \S6, J8}{conv.ts \code{convTy}; level.ts \code{levelEq}}
+\end{rul}
+
+\begin{rul}{j8-c2}{J8.c2}{congruence at the product over a form}
+\[ \inferrule{\Gamma \vdash J_1 \jeq J_1' \form \\ \Gamma, x : J_1 \vdash J_2 \jeq J_2' \form}{\Gamma \vdash \prd{x}{J_1}{J_2} \jeq \prd{x}{J_1'}{J_2'} \form} \]
+\src{theory.md \S6, J8}{conv.ts \code{convStep}, the arm at Pi}
+\end{rul}
+
+\begin{rul}{j8-c3}{J8.c3}{congruence at the product over $\I$}
+\[ \inferrule{\Gamma, i : \I \vdash J \jeq J' \form}{\Gamma \vdash \prd{i}{\I}{J} \jeq \prd{i}{\I}{J'} \form} \]
+\src{theory.md \S6, J8}{conv.ts \code{convStep}, the arm at Pi}
+\end{rul}
+
+\begin{rul}{j8-c4}{J8.c4}{congruence at the product over $\F$}
+\[ \inferrule{\Gamma, \alpha : \F \vdash J \jeq J' \form}{\Gamma \vdash \prd{\alpha}{\F}{J} \jeq \prd{\alpha}{\F}{J'} \form} \]
+\src{theory.md \S6, J8}{conv.ts \code{convStep}, the arm at Pi}
+\end{rul}
+
+\begin{rul}{j8-c5}{J8.c5}{congruence at the partial form}
+\[ \inferrule{\Gamma \vdash \varphi \jeq \psi : \F \\ \Gamma, [\varphi] \vdash J \jeq J' \form}{\Gamma \vdash \partl{\varphi}{J} \jeq \partl{\psi}{J'} \form} \]
+\src{theory.md \S6, J8}{conv.ts \code{convStep}, the arm at Pi, with \code{underCof} for a domain $[\varphi]$}
+\end{rul}
+
+\begin{rul}{j8-c7}{J8.c7}{congruence at a split of forms}
+\[ \inferrule{\Gamma \vdash \varphi_k \jeq \psi_k : \F \\ \Gamma, [\varphi_k] \vdash J_k \jeq J_k' \form \quad (k = 1, \dots, n)}{\Gamma \vdash \splt{\varphi_1 \mapsto J_1 \mid \dots \mid \varphi_n \mapsto J_n} \jeq \splt{\psi_1 \mapsto J_1' \mid \dots \mid \psi_n \mapsto J_n'} \form} \]
+The kernel never compares two splits: a split of forms computes (X1-face) before anything is compared.
+\src{theory.md \S6, J8}{no code: values are compared after they are computed}
+\end{rul}
+
+\begin{rul}{j8-d}{J8.d}{congruence at the extent}
+\[ \inferrule{\Gamma \vdash J \jeq J' \form \\ \Gamma \vdash \varphi \jeq \psi : \F \\ \Gamma \vdash a \jeq b : \partl{\varphi}{J}}{\Gamma \vdash \extent{J}{\varphi}{a} \jeq \extent{J'}{\psi}{b} \form} \]
+\src{theory.md \S6, J8}{conv.ts \code{convTy}, the arm at SubTy, with \code{underCof}}
+\end{rul}
+
+\begin{rul}{j8-e}{J8.e}{T4 is an equality of forms}
+\[ \Gamma \vdash \tml{\ell+1}{\Type{\ell}} \jeq \tp{\ell} \form \qquad \text{(T4.2)} \]
+\src{theory.md \S6, J8}{no code: a universe is one value before anything is compared}
+\end{rul}
+
+\begin{rul}{j8-f}{J8.f}{splits of forms}
+\[ \text{X1-face, X1-}\eta\text{ and X1-ext (Section~\ref{sec:sub}) are rules of the equality of forms.} \]
+\src{theory.md \S6, J8}{see X1-face, X1-$\eta$, X1-ext}
+\end{rul}
+
+\begin{rul}{j8-1}{J8.1}{conversion}
+\[ \inferrule{\Gamma \vdash t : J \\ \Gamma \vdash J \jeq J' \form}{\Gamma \vdash t : J'} \qquad \inferrule{\Gamma \vdash t \jeq t' : J \\ \Gamma \vdash J \jeq J' \form}{\Gamma \vdash t \jeq t' : J'} \]
+The kernel infers the form of $t$ and compares it with the form asked for (TypeMismatch).
+\src{theory.md \S6, J8}{check.ts \code{check}, its last arm: infer, then conv.ts \code{convTy}}
+\end{rul}
+% ======================================================================
+\section{The interval and the cofibrations}\label{sec:cof}
+
+The cofibrations are $\varphi ::= r = s \mid \varphi \wedge \varphi \mid \varphi \vee \varphi \mid \top \mid \bot \mid \alpha \mid \Ups_p$.
+The kernel decides $\Gamma \vdash \varphi \tru$ on a branch: a union-find of dimensions, with the
+cofibration variables and symbols that hold. It evaluates $\varphi$ at the branch's generic point
+(\texttt{cof.ts} \code{holds}). A disjunctive hypothesis is split into one branch for each clause.
+
+\subsection{The interval and the cofibrations as judgments}
+
+\begin{rul}{i1}{I1}{the interval}
+\[ \inferrule{\Gamma \isctx}{\Gamma \vdash 0 : \I} \qquad \inferrule{\Gamma \isctx}{\Gamma \vdash 1 : \I} \]
+$\I$ is a judgment, not a type, and not a form.
+\src{theory.md \S3, I1}{walk.ts \code{walk}, \code{classOf}, \code{walkAt}; check.ts \code{checkArg}, \code{checkDim}; eval.ts \code{evaluate}}
+\end{rul}
+
+\begin{rul}{c1}{C1}{cofibrations and their proofs}
+\begin{mathpar}
+\inferrule{\Gamma \vdash r : \I \\ \Gamma \vdash s : \I}{\Gamma \vdash (r = s) : \F} \and
+\inferrule{\Gamma \vdash \varphi : \F \\ \Gamma \vdash \psi : \F}{\Gamma \vdash \varphi \wedge \psi : \F \\ \Gamma \vdash \varphi \vee \psi : \F} \and
+\inferrule{\Gamma \isctx}{\Gamma \vdash \top : \F \\ \Gamma \vdash \bot : \F} \and
+\inferrule{\Gamma \vdash \varphi : \F}{[\varphi] : \Box}
+\end{mathpar}
+\src{theory.md \S3, C1}{check.ts \code{checkCof}; walk.ts \code{walk}, \code{classOf}}
+\end{rul}
+
+\begin{rul}{c2-1}{C2.1}{proofs are irrelevant}
+\[ \inferrule{\Gamma \vdash p : [\varphi] \\ \Gamma \vdash q : [\varphi]}{\Gamma \vdash p \jeq q : [\varphi]} \]
+Every raw proof is written $\pfs$.
+\src{theory.md \S3, C2}{check.ts \code{checkArg}, the arm at PrfTy}
+\end{rul}
+
+\begin{rul}{c3-1}{C3.1}{equal cofibrations: entailment both ways}
+\[ \inferrule{\Gamma, [\varphi] \vdash \psi \tru \\ \Gamma, [\psi] \vdash \varphi \tru}{\Gamma \vdash \varphi \jeq \psi : \F} \]
+\src{theory.md \S3, C3}{cof.ts \code{entails}, \code{cofEquiv}}
+\end{rul}
+
+\begin{rul}{c4-1}{C4.1}{equal dimensions give a true equation}
+\[ \inferrule{\Gamma \vdash r \jeq s : \I}{\Gamma \vdash (r = s) \tru} \]
+\src{theory.md \S3, C4}{cof.ts \code{holds}: $r = s$ holds when $r$ and $s$ have one representative}
+\end{rul}
+
+\begin{rul}{c4-2}{C4.2}{reflection}
+\[ \inferrule{\Gamma \vdash (r = s) \tru}{\Gamma \vdash r \jeq s : \I} \]
+An assumed $r = s$ joins two classes of the union-find: no term is substituted.
+\src{theory.md \S3, C4}{cof.ts \code{Branch}, its \code{equate}}
+\end{rul}
+
+\begin{rul}{c5}{C5}{no $\forall$ constant}
+\[ \forall_{\I} : (\I \to \F) \to \F \ \text{ is not a constant of AnTT's annotated terms (D13).} \]
+The one equation that needs it, $\cst{coe}$ at a composite (HU2), uses $\forall x.\varphi$ as an operation on
+cofibration expressions, defined by recursion in 16.2.
+\src{theory.md \S3, C5}{no code: no raw term writes $\forall$}
+\end{rul}
+
+\begin{rul}{c6-1}{C6.1}{conjunction: introduction}
+\[ \inferrule{\Gamma \vdash \varphi \tru \\ \Gamma \vdash \psi \tru}{\Gamma \vdash \varphi \wedge \psi \tru} \]
+\src{theory.md \S3, C6}{cof.ts \code{holds}, \code{split}, the arms at CofAnd}
+\end{rul}
+
+\begin{rul}{c6-2}{C6.2}{conjunction: elimination}
+\[ \inferrule{\Gamma \vdash \varphi \wedge \psi \tru}{\Gamma \vdash \varphi \tru} \qquad \inferrule{\Gamma \vdash \varphi \wedge \psi \tru}{\Gamma \vdash \psi \tru} \]
+\src{theory.md \S3, C6}{cof.ts \code{holds}, \code{split}, the arms at CofAnd}
+\end{rul}
+
+\begin{rul}{c7-1}{C7.1}{disjunction: the first injection}
+\[ \inferrule{\Gamma \vdash \varphi \tru \\ \Gamma \vdash \psi : \F}{\Gamma \vdash \varphi \vee \psi \tru} \]
+\src{theory.md \S3, C7}{cof.ts \code{holds}, \code{split}, \code{disjuncts}, the arms at CofOr}
+\end{rul}
+
+\begin{rul}{c7-2}{C7.2}{disjunction: the second injection}
+\[ \inferrule{\Gamma \vdash \varphi : \F \\ \Gamma \vdash \psi \tru}{\Gamma \vdash \varphi \vee \psi \tru} \]
+There is no elimination constant: a disjunction is used by locality (J0.7a, L2, X1).
+\src{theory.md \S3, C7}{cof.ts \code{holds}, \code{split}, \code{disjuncts}, the arms at CofOr}
+\end{rul}
+
+\begin{rul}{c8-1}{C8.1}{false}
+\[ \Gamma \vdash \bot \jeq (0 = 1) : \F \]
+\src{theory.md \S3, C8}{cof.ts \code{holds}}
+\end{rul}
+
+\begin{rul}{c8-2}{C8.2}{true}
+\[ \Gamma \vdash \top \jeq (0 = 0) : \F \]
+\src{theory.md \S3, C8}{cof.ts \code{holds}}
+\end{rul}
+
+\subsection{Truth of a cofibration (J0)}
+
+\begin{rul}{j0-p}{J0.p}{the proof}
+\[ \inferrule{\Gamma \vdash \varphi \tru}{\Gamma \vdash \pfs : [\varphi]} \qquad \inferrule{\Gamma \vdash \pfs : [\varphi]}{\Gamma \vdash \varphi \tru} \]
+\src{theory.md \S6, J0}{check.ts \code{checkArg}, the arm at PrfTy: the proof is $\pfs$, and $\varphi$ holds in the branch}
+\end{rul}
+
+\begin{rul}{j0-1}{J0.1}{a hypothesis is true}
+\[ \inferrule{\Gamma \isctx \\ [\varphi] \in \Gamma}{\Gamma \vdash \varphi \tru} \]
+\src{theory.md \S6, J0}{cof.ts \code{Branch}, its \code{equate}}
+\end{rul}
+
+\begin{rul}{j0-2a}{J0.2a}{an equation of a dimension with itself}
+\[ \inferrule{\Gamma \vdash r : \I}{\Gamma \vdash (r = r) \tru} \]
+\src{theory.md \S6, J0}{cof.ts \code{holds}}
+\end{rul}
+
+\begin{rul}{j0-2b}{J0.2b}{true is true}
+\[ \inferrule{\Gamma \isctx}{\Gamma \vdash \top \tru} \]
+\src{theory.md \S6, J0}{cof.ts \code{holds}}
+\end{rul}
+
+\begin{rul}{j0-3}{J0.3}{truth respects equality}
+\[ \inferrule{\Gamma \vdash \varphi \tru \\ \Gamma \vdash \varphi \jeq \psi : \F}{\Gamma \vdash \psi \tru} \]
+The kernel has no step for it: it evaluates a cofibration at the branch's generic point, so equal
+cofibrations get one answer.
+\src{theory.md \S6, J0}{no code: values are compared after they are computed}
+\end{rul}
+
+\begin{rul}{j0-4a}{J0.4a}{a true equation makes dimensions equal}
+\[ \inferrule{\Gamma \vdash (r = s) \tru}{\Gamma \vdash r \jeq s : \I} \]
+\src{theory.md \S6, J0 (C4)}{cof.ts \code{Branch}, its \code{equate}}
+\end{rul}
+
+\begin{rul}{j0-4b}{J0.4b}{equal dimensions make an equation true}
+\[ \inferrule{\Gamma \vdash r \jeq s : \I}{\Gamma \vdash (r = s) \tru} \]
+\src{theory.md \S6, J0 (C4)}{cof.ts \code{holds}}
+\end{rul}
+
+\begin{rul}{j0-5a}{J0.5a}{a conjunction from both}
+\[ \inferrule{\Gamma \vdash \varphi \tru \\ \Gamma \vdash \psi \tru}{\Gamma \vdash \varphi \wedge \psi \tru} \]
+\src{theory.md \S6, J0 (C6)}{cof.ts \code{holds}, \code{split}, the arms at CofAnd}
+\end{rul}
+
+\begin{rul}{j0-5b}{J0.5b}{the first conjunct}
+\[ \inferrule{\Gamma \vdash \varphi \wedge \psi \tru}{\Gamma \vdash \varphi \tru} \]
+\src{theory.md \S6, J0 (C6)}{cof.ts \code{Branch}, its \code{equate}}
+\end{rul}
+
+\begin{rul}{j0-5c}{J0.5c}{the second conjunct}
+\[ \inferrule{\Gamma \vdash \varphi \wedge \psi \tru}{\Gamma \vdash \psi \tru} \]
+\src{theory.md \S6, J0 (C6)}{cof.ts \code{Branch}, its \code{equate}}
+\end{rul}
+
+\begin{rul}{j0-6a}{J0.6a}{a disjunction from its first disjunct}
+\[ \inferrule{\Gamma \vdash \varphi \tru \\ \Gamma \vdash \psi : \F}{\Gamma \vdash \varphi \vee \psi \tru} \]
+\src{theory.md \S6, J0 (C7)}{cof.ts \code{holds}, \code{disjuncts}, the arms at CofOr}
+\end{rul}
+
+\begin{rul}{j0-6b}{J0.6b}{a disjunction from its second disjunct}
+\[ \inferrule{\Gamma \vdash \varphi : \F \\ \Gamma \vdash \psi \tru}{\Gamma \vdash \varphi \vee \psi \tru} \]
+\src{theory.md \S6, J0 (C7)}{cof.ts \code{holds}, \code{disjuncts}, the arms at CofOr}
+\end{rul}
+
+\begin{rul}{j0-7a}{J0.7a}{cases on a disjunction}
+\[ \inferrule{\Gamma \vdash \varphi \vee \psi \tru \\ \Gamma, [\varphi] \vdash \chi \tru \\ \Gamma, [\psi] \vdash \chi \tru}{\Gamma \vdash \chi \tru} \]
+The kernel splits a disjunctive hypothesis into one branch for each clause; in a conjunctive branch a
+derived disjunction always has one disjunct that holds.
+\src{theory.md \S6, J0 (L4)}{cof.ts \code{clauses}; check.ts \code{under}; conv.ts \code{underCof}}
+\end{rul}
+
+\begin{rul}{j0-7b}{J0.7b}{from false, anything}
+\[ \inferrule{\Gamma \vdash \bot \tru \\ \Gamma \vdash \chi : \F}{\Gamma \vdash \chi \tru} \]
+With no clause, nothing runs: raw text under $\bot$ is not typed (R3).
+\src{theory.md \S6, J0 (L4)}{cof.ts \code{clauses}; check.ts \code{under}; conv.ts \code{underCof}}
+\end{rul}
+
+\subsection{Locality}
+
+\begin{rul}{l1}{L1}{every form is $\bot$-connected}
+\[ \inferrule{\Gamma \vdash J \form}{\Gamma \vdash [\,] : \partl{\bot}{J}} \qquad \inferrule{\Gamma \vdash t : \partl{\bot}{J}}{\Gamma \vdash t \jeq [\,] : \partl{\bot}{J}} \]
+\src{theory.md \S4, L1}{cof.ts \code{clauses}, and the loops over them: check.ts \code{under}, conv.ts \code{underCof}. With no clause nothing runs}
+\end{rul}
+
+\begin{rul}{l3}{L3}{locality as a judgment}
+\[ \mathsf{isLocal} : \Box \to \Box \qquad \text{(a constant of the framework with no raw form)} \]
+\src{theory.md \S4, L3}{no code: the framework}
+\end{rul}
+
+\begin{rul}{l4}{L4}{the interval, the cofibrations and the proofs are local}
+\[ \mathsf{isLocal}(\I), \qquad \mathsf{isLocal}(\F), \qquad \textstyle\prod_{\varphi : \F} \mathsf{isLocal}([\varphi]) \]
+True of the judgments, but AnTT's annotated terms have no split of dimensions, of cofibrations or of
+proofs (D3). By $\eta$, a term with a split of dimensions equals a split of terms.
+\src{theory.md \S4, L4}{walk.ts \code{walk}, \code{classOf}: a split stands only where a term or a form stands}
+\end{rul}
+
+% ======================================================================
+\section{Extension types and paths}\label{sec:ext}
+
+$\Ext^n_\ell(\bar\imath.\,A;\ \varphi \mapsto u)$ binds $n \ge 1$ dimensions $\bar\imath$. Its face $\varphi$ is a
+cofibration over $\bar\imath$ \emph{alone}: a condition on syntax, so $\Ext$ is a family of constants, one for
+each closed cofibration expression $\varphi$ over $\bar\imath$. $\cst{PathP}\,(i.A)\,a_0\,a_1$ is $n = 1$,
+$\varphi = (i = 0 \vee i = 1)$ (D9). Below, $E$ stands for $\Ext^n_\ell(\bar\imath.\,A;\ \varphi \mapsto u)$.
+
+\begin{rul}{p4-f}{P4.f}{formation}
+\[ \inferrule{\Gamma, \bar\imath : \I^n \vdash A : \tp{\ell} \\ \bar\imath : \I^n \vdash \varphi : \F \ \ (\text{over } \bar\imath \text{ alone}) \\ \Gamma, \bar\imath : \I^n \vdash u : \partl{\varphi}{\tm{A}}}{\Gamma \vdash \Ext^n_\ell(\bar\imath.\,A;\ \varphi \mapsto u) : \tp{\ell}} \]
+Several raw faces $\varphi_h \mapsto u_h$ give $\varphi = \varphi_1 \vee \dots \vee \varphi_k$ and $u = \splt{\varphi_h \mapsto u_h}$, with the premise $u_h \jeq u_l$ under $\varphi_h \wedge \varphi_l$.
+\src{theory.md \S8, P4}{check.ts \code{inferExt}}
+\diff{kernel stricter}{P4.f}{a face that can never hold (for example $\bot$) is refused}{%
+\code{inferExt} refuses a face with no clause in the empty branch, such as $[\bot \mapsto u]$
+(ExtBoundaryScope). P4 admits it, and HE.1b computes at it. \texttt{theory.md} D9 records the refusal
+as a discipline on raw terms, not a rule of the theory. A face with a proposition symbol is refused too;
+that agrees with P4, whose $\varphi$ is over $\bar\imath$ alone. Evidence: check.ts 384--412.}\label{diff:p4f}
+\end{rul}
+
+\begin{rul}{p4-i}{P4.i}{introduction}
+\[ \inferrule{\Gamma \vdash f : \prd{\bar\imath}{\I^n}{\extent{\tm{A}}{\varphi}{u}}}{\Gamma \vdash \elam(f) : \tm{E}} \]
+The raw $\langle \bar\imath \rangle\, t$ is $\elam(\bar\imath \mapsto \ins(t))$: so $t : \tm{A}$, and $t \jeq u(\pfs)$ under $\varphi$.
+\src{theory.md \S8, P4}{check.ts \code{checkExtLam}}
+\end{rul}
+
+\begin{rul}{p4-e}{P4.e}{elimination}
+\[ \inferrule{\Gamma \vdash e : \tm{E}}{\Gamma \vdash \eapp(e) : \prd{\bar\imath}{\I^n}{\extent{\tm{A}}{\varphi}{u}}} \]
+So $\Gamma \vdash e \eat \bar r : \tm{A\sub{\bar r}{\bar\imath}}$, and $\Gamma, [\varphi\sub{\bar r}{\bar\imath}] \vdash e \eat \bar r \jeq u\sub{\bar r}{\bar\imath}(\pfs)$ (J6.1).
+\src{theory.md \S8, P4}{check.ts \code{infer}, the arm at ExtApp}
+\end{rul}
+
+\begin{rul}{p4-beta}{P4.$\beta$}{computation}
+\[ \inferrule{\Gamma \vdash f : \prd{\bar\imath}{\I^n}{\extent{\tm{A}}{\varphi}{u}}}{\Gamma \vdash \eapp(\elam(f)) \jeq f : \prd{\bar\imath}{\I^n}{\extent{\tm{A}}{\varphi}{u}}} \]
+The kernel computes $(\langle\bar\imath\rangle t) \eat \bar r$ to $t\sub{\bar r}{\bar\imath}$; on a neutral $e$ where a face of its type holds, it gives the face's term.
+\src{theory.md \S8, P4}{eval.ts \code{extApp}; on a face of its type: \code{extBoundary}}
+\end{rul}
+
+\begin{rul}{p4-eta}{P4.$\eta$}{extensionality}
+\[ \inferrule{\Gamma \vdash e : \tm{E}}{\Gamma \vdash \elam(\eapp(e)) \jeq e : \tm{E}} \]
+\src{theory.md \S8, P4}{conv.ts \code{convStep}, the arm at ExtTy}
+\end{rul}
+
+\begin{rul}{p4-q}{P4.q}{the family respects equality of faces}
+\[ \inferrule{\bar\imath : \I^n \vdash \varphi \jeq \psi : \F}{\Ext_\varphi \text{ is } \Ext_\psi, \quad \elam_\varphi \text{ is } \elam_\psi, \quad \eapp_\varphi \text{ is } \eapp_\psi} \]
+With F6 in $A$ and $u$: $\Gamma \vdash \Ext(\bar\imath.A; \varphi \mapsto u) \jeq \Ext(\bar\imath.A'; \psi \mapsto u') : \tp{\ell}$ when
+$\Gamma, \bar\imath \vdash A \jeq A'$, $\bar\imath \vdash \varphi \jeq \psi$ and $\Gamma, \bar\imath, [\varphi] \vdash u(\pfs) \jeq u'(\pfs) : \tm{A}$.
+\src{theory.md \S8, P4}{conv.ts \code{convTy}, the arm at ExtTy, with \code{extCover}}
+\end{rul}
+
+\begin{rul}{on-the-face}{on-the-face}{agreement premises are made on the face}
+\[ \inferrule{\Gamma \vdash \varphi : \F \\ \Gamma, [\varphi] \vdash t : J \\ \Gamma, [\varphi] \vdash a : J}{\Gamma, [\varphi] \vdash t \jeq a : J \ \text{ is decided on values of } t,\ a,\ J \text{ evaluated under } [\varphi]} \]
+A premise that reads something under a face uses the term and the form made on that face, because a
+value made off the face is computed where it was made. And for a constant $d : \tm{E}$ of the table,
+$\Gamma, [\varphi\sub{\bar r}{\bar\imath}] \vdash d \eat \bar r \jeq u\sub{\bar r}{\bar\imath}(\pfs)$ is taken from $d$'s type, without unfolding $d$.
+This rule has no row in AnTT's theory; it is \texttt{cubical.md}, ``Agreement premises''.
+\src{\texttt{cubical.md}, ``Agreement premises''}{check.ts \code{tubesAt}, \code{inferExt}, \code{checkExtLam}, \code{sortOf}}
+\diff{computes differently}{on-the-face}{the type of an $\cst{hcom}$ is evaluated once, off the faces, and used under each tube}{%
+\code{inferHCom} evaluates the type $A$ once, in the outer branch, and \code{tubesAt} uses that value under each
+tube's face to check the tube and to compare it with the cap. The rule asks for the type made on the face.
+The cap is made again on the face, and \code{inferExt} and \code{checkExtLam} make their family again.
+A stuck head in the old value is computed again in the current branch (\code{whnf}, \code{refire}), so
+only the order of the work differs; no term was found that the kernel accepts because of it.
+Evidence: check.ts 504--539.}
+\end{rul}
+
+% ======================================================================
+\section{Subtypes, splits and systems}\label{sec:sub}
+
+\subsection{The extent (subtype)}
+
+\begin{rul}{f4}{F4}{the extent in the framework}
+\[ \extent{J}{\varphi}{a} \;:=\; \textstyle\sum_{x : J} \prod_{z : [\varphi]} x =_J a(z) \]
+In the thesis the projection to $J$ is silent. AnTT writes it ($\ins$, $\outs$), at any $J$ (D4).
+\src{theory.md \S2, F4}{check.ts \code{sortOf}, the arm at SubTy: a subtype is a pretype}
+\end{rul}
+
+\begin{rul}{j6-f}{J6.f}{formation}
+\[ \inferrule{\Gamma \vdash J \form \\ \Gamma \vdash \varphi : \F \\ \Gamma \vdash a : \partl{\varphi}{J}}{\Gamma \vdash \extent{J}{\varphi}{a} \form} \]
+The raw form is $K\,[\varphi \mapsto a]$.
+\src{theory.md \S6, J6}{check.ts \code{sortOf}, the arm at SubTy}
+\end{rul}
+
+\begin{rul}{j6-i}{J6.i}{introduction}
+\[ \inferrule{\Gamma \vdash t : J \\ \Gamma, [\varphi] \vdash t \jeq a(\pfs) : J}{\Gamma \vdash \ins(t) : \extent{J}{\varphi}{a}} \]
+\src{theory.md \S6, J6}{check.ts \code{check}, the arm at InS}
+\end{rul}
+
+\begin{rul}{j6-e}{J6.e}{elimination}
+\[ \inferrule{\Gamma \vdash u : \extent{J}{\varphi}{a}}{\Gamma \vdash \outs(u) : J} \]
+\src{theory.md \S6, J6}{check.ts \code{infer}, the arm at OutS}
+\end{rul}
+
+\begin{rul}{j6-beta}{J6.$\beta$}{computation}
+\[ \inferrule{\Gamma \vdash \ins(t) : \extent{J}{\varphi}{a}}{\Gamma \vdash \outs(\ins(t)) \jeq t : J} \]
+\src{theory.md \S6, J6}{eval.ts \code{outS}}
+\end{rul}
+
+\begin{rul}{j6-eta}{J6.$\eta$}{extensionality}
+\[ \inferrule{\Gamma \vdash u : \extent{J}{\varphi}{a}}{\Gamma \vdash \ins(\outs(u)) \jeq u : \extent{J}{\varphi}{a}} \]
+\src{theory.md \S6, J6}{conv.ts \code{convStep}, the arm at SubTy}
+\end{rul}
+
+\begin{rul}{j6-1}{J6.1}{the boundary}
+\[ \inferrule{\Gamma \vdash u : \extent{J}{\varphi}{a}}{\Gamma, [\varphi] \vdash \outs(u) \jeq a(\pfs) : J} \]
+\src{theory.md \S6, J6}{eval.ts \code{outS}}
+\end{rul}
+
+\subsection{Splits of elements}
+
+\begin{rul}{l2-f}{L2.f}{a split of elements}
+\[ \inferrule{\Gamma \vdash \varphi_1 \vee \dots \vee \varphi_n \tru \\ \Gamma, [\varphi_k] \vdash t_k : J \\ \Gamma, [\varphi_k \wedge \varphi_l] \vdash t_k \jeq t_l : J}{\Gamma \vdash \splt{\varphi_1 \mapsto t_1 \mid \dots \mid \varphi_n \mapsto t_n} : J} \]
+\src{theory.md \S4, L2}{check.ts \code{check}, the arm at Sys, with \code{systemFaces}, \code{agreement}}
+\end{rul}
+
+\begin{rul}{l2-1}{L2.1}{a split is its component where a face holds}
+\[ \inferrule{\Gamma \vdash \splt{\varphi_1 \mapsto t_1 \mid \dots \mid \varphi_n \mapsto t_n} : J \\ \Gamma \vdash \varphi_k \tru}{\Gamma \vdash \splt{\varphi_1 \mapsto t_1 \mid \dots \mid \varphi_n \mapsto t_n} \jeq t_k : J} \]
+The kernel takes the first face that holds in the branch; a stuck split computes once its branch decides it.
+\src{theory.md \S4, L2}{eval.ts \code{system}, \code{pickFace}, \code{splitFaces}, \code{refire}}
+\end{rul}
+
+\begin{rul}{l2-2}{L2.2}{$\eta$ for splits}
+\[ \inferrule{\Gamma \vdash \varphi_1 \vee \dots \vee \varphi_n \tru \\ \Gamma \vdash t : J}{\Gamma \vdash t \jeq \splt{\varphi_1 \mapsto t \mid \dots \mid \varphi_n \mapsto t} : J} \]
+No step: a checked split always has a face that holds in its branch, so it computes to a component.
+\src{theory.md \S4, L2}{eval.ts \code{system}, \code{pickFace}}
+\end{rul}
+
+\begin{rul}{l2-3}{L2.3}{two splits are equal face by face}
+\[ \inferrule{\Gamma \vdash \varphi_1 \vee \dots \vee \varphi_n \tru \\ \Gamma, [\varphi_k] \vdash t \jeq t' : J \quad (k = 1, \dots, n)}{\Gamma \vdash t \jeq t' : J} \]
+The kernel compares values only in branches where splits have computed; two stuck splits are not equal.
+\src{theory.md \S4, L2}{eval.ts \code{system}; conv.ts \code{conv}}
+\end{rul}
+
+\begin{rul}{l5}{L5}{types are local}
+\[ \inferrule{\Gamma \vdash \varphi_1 \vee \dots \vee \varphi_n \tru \\ \Gamma, [\varphi_k] \vdash A_k : \tp{\ell} \\ \Gamma, [\varphi_k \wedge \varphi_l] \vdash A_k \jeq A_l : \tp{\ell}}{\Gamma \vdash \splt{\varphi_1 \mapsto A_1 \mid \dots \mid \varphi_n \mapsto A_n} : \tp{\ell}} \]
+A split of types is an element of one $\tp{\ell}$: all its components are at that $\ell$. Likewise $\mathsf{isLocal}(\tm{A})$.
+\src{theory.md \S4, L5}{check.ts \code{systemSort}, called by \code{sortOf} and \code{typeLevel}}
+\end{rul}
+
+\begin{rul}{l6}{L6}{every form is local}
+\[ \text{every form of J1 to J7 is local: X1-elem.} \]
+\src{theory.md \S4, L6}{check.ts \code{check}, the arm at Sys, with \code{systemFaces}, \code{agreement}}
+\end{rul}
+
+\subsection{Splits of forms (X1)}
+
+X1 extends the framework (D1): the thesis cannot state it, since $\mathsf{isLocal}$ takes a judgment and
+$\Box$ is not one. With $n = 0$ the premise is $\Gamma \vdash \bot \tru$.
+
+\begin{rul}{x1-form}{X1-form}{a form given by cases}
+\[ \inferrule{\Gamma \vdash \varphi_1 \vee \dots \vee \varphi_n \tru \\ \Gamma, [\varphi_k] \vdash J_k \form \\ \Gamma, [\varphi_k \wedge \varphi_l] \vdash J_k \jeq J_l \form}{\Gamma \vdash \splt{\varphi_1 \mapsto J_1 \mid \dots \mid \varphi_n \mapsto J_n} \form} \quad (n \ge 0) \]
+\src{theory.md \S4, X1}{check.ts \code{systemSort}, called by \code{sortOf} and \code{typeLevel}}
+\diff{kernel stricter}{X1-form, J7.f, L5}{a system written as a form must have one sort: one Kan level, or all pretypes}{%
+X1-form asks only that each $J_k$ is a form under $\varphi_k$ and that the components agree where they
+overlap. \code{systemSort} also refuses a component whose sort differs between the clauses of its own
+face, and live components of different sorts (for example $\Type{0}$ against $\Type{1}$, or a type
+against a pretype). \texttt{theory.md} \S9.1, R3, records this behaviour of the kernel. It refuses
+more than the theory, so it is not a soundness problem. Evidence: check.ts 178--202.}
+\end{rul}
+
+\begin{rul}{j7-f}{J7.f}{the split of forms is a form}
+\[ \Gamma \vdash \splt{\varphi_1 \mapsto J_1 \mid \dots \mid \varphi_n \mapsto J_n} \form \quad \text{by X1-form.} \]
+\src{theory.md \S6, J7}{check.ts \code{systemSort}}
+\end{rul}
+
+\begin{rul}{x1-face}{X1-face}{a split of forms where a face holds}
+\[ \inferrule{\Gamma \vdash \splt{\varphi_1 \mapsto J_1 \mid \dots} \form \\ \Gamma \vdash \varphi_k \tru}{\Gamma \vdash \splt{\varphi_1 \mapsto J_1 \mid \dots} \jeq J_k \form} \]
+\src{theory.md \S4, X1}{eval.ts \code{system}, \code{pickFace}, \code{splitFaces}, \code{refire}}
+\end{rul}
+
+\begin{rul}{x1-eta}{X1-$\eta$}{$\eta$ for splits of forms}
+\[ \inferrule{\Gamma \vdash \varphi_1 \vee \dots \vee \varphi_n \tru \\ \Gamma \vdash J \form}{\Gamma \vdash J \jeq \splt{\varphi_1 \mapsto J \mid \dots \mid \varphi_n \mapsto J} \form} \]
+\src{theory.md \S4, X1}{eval.ts \code{system}, \code{pickFace}}
+\end{rul}
+
+\begin{rul}{x1-ext}{X1-ext}{two forms equal under each face}
+\[ \inferrule{\Gamma \vdash \varphi_1 \vee \dots \vee \varphi_n \tru \\ \Gamma, [\varphi_k] \vdash J \jeq J' \form \quad (k = 1, \dots, n)}{\Gamma \vdash J \jeq J' \form} \]
+With $n = 0$: under $\bot$ any two forms are equal.
+\src{theory.md \S4, X1}{conv.ts \code{convStep}, the arm at Pi, with \code{underCof} for a domain $[\varphi]$}
+\end{rul}
+
+\begin{rul}{x1-elem}{X1-elem}{a split of elements at any form}
+\[ \inferrule{\Gamma \vdash \varphi_1 \vee \dots \vee \varphi_n \tru \\ \Gamma \vdash J \form \\ \Gamma, [\varphi_k] \vdash t_k : J \\ \Gamma, [\varphi_k \wedge \varphi_l] \vdash t_k \jeq t_l : J}{\Gamma \vdash \splt{\varphi_1 \mapsto t_1 \mid \dots \mid \varphi_n \mapsto t_n} : J} \quad (n \ge 0) \]
+with L2's three equations. At a split form it is an axiom.
+\src{theory.md \S4, X1}{check.ts \code{check}, the arm at Sys, with \code{systemFaces}, \code{agreement}}
+\end{rul}
+
+% ======================================================================
+\section{\texorpdfstring{$\cst{coe}$}{coe}, \texorpdfstring{$\cst{hcom}$}{hcom}, \texorpdfstring{$\cst{fcoe}$}{fcoe}, \texorpdfstring{$\cst{tcoe}$}{tcoe} at every former}\label{sec:kan}
+
+\subsection{The operations}
+
+\begin{rul}{t6}{T6}{every type has $\cst{coe}$ and $\cst{hcom}$}
+\[ \text{every } A : \tp{\ell} \text{ has } \cst{coe} \text{ and } \cst{hcom} \text{ (H4), at each } \tp{\ell}; \text{ a form that is not } \tm{A} \text{ has neither.} \]
+\src{theory.md \S5, T6}{check.ts \code{kanOperand}; for an fcoe, \code{sortOf}}
+\end{rul}
+
+\begin{rul}{h1}{H1}{homogeneous composition}
+\[ \inferrule{\Gamma \vdash A : \tp{\ell} \\ \Gamma \vdash r, s : \I \\ \Gamma \vdash \varphi : \F \\ \Gamma, z : \I, [\varphi] \vdash u : \tm{A} \\ \Gamma \vdash t : \tm{A} \\ \Gamma, [\varphi] \vdash u\sub{r}{z} \jeq t : \tm{A}}{\Gamma \vdash \hcom{r}{s}{A}\,\tube{\varphi \mapsto z.u}{t} : \extent{\tm{A}}{r = s \vee \varphi}{\splt{r = s \mapsto t \mid \varphi \mapsto u\sub{s}{z}}}} \]
+The raw $\cst{hcom}\ r\ s\ A\ \langle \varphi_1 \mapsto z.u_1 \mid \dots \rangle\ t$ gives $\varphi = \varphi_1 \vee \dots \vee \varphi_n$ and
+$u = \splt{\varphi_k \mapsto u_k}$, with the premise $u_k \jeq u_l$ under $\varphi_k \wedge \varphi_l$ (D20).
+\src{theory.md \S7, H1}{check.ts \code{inferHCom}}
+\end{rul}
+
+\begin{rul}{h2}{H2}{coercion}
+\[ \inferrule{\Gamma, z : \I \vdash A : \tp{\ell} \\ \Gamma \vdash r, s : \I \\ \Gamma \vdash t : \tm{A\sub{r}{z}}}{\Gamma \vdash \coe{r}{s}{z.A}\,t : \extent{\tm{A\sub{s}{z}}}{r = s}{t}} \]
+The side condition is meaningful by J9.q at $\I$: under $r = s$, $t : \tm{A\sub{r}{z}}$ stands at $\tm{A\sub{s}{z}}$.
+\src{theory.md \S7, H2}{check.ts \code{inferCoe}}
+\end{rul}
+
+\begin{rul}{h3}{H3}{heterogeneous composition}
+\[ \inferrule{\Gamma, z : \I \vdash A : \tp{\ell} \\ \Gamma \vdash r, s : \I \\ \Gamma, z : \I, [\varphi] \vdash u : \tm{A} \\ \Gamma \vdash t : \tm{A\sub{r}{z}} \\ \Gamma, [\varphi] \vdash u\sub{r}{z} \jeq t}{\Gamma \vdash \com{r}{s}{z.A}\,\tube{\varphi \mapsto z.u}{t} : \extent{\tm{A\sub{s}{z}}}{r = s \vee \varphi}{\splt{r = s \mapsto t \mid \varphi \mapsto u\sub{s}{z}}}} \]
+$\cst{com}$ is not a raw term: the elaborator writes it out (H3.1), so the kernel checks the written-out premise only.
+\src{theory.md \S7, H3}{kan.ts \code{com}, written out as $\cst{hcom}$ of $\cst{coe}$}
+\end{rul}
+
+\begin{rul}{h3-1}{H3.1}{$\cst{com}$ is defined}
+\[ \com{r}{s}{z.A}\,\tube{\varphi \mapsto z.u}{t} \;:=\; \hcom{r}{s}{A\sub{s}{z}}\,\tube{\varphi \mapsto z.\,\coe{z}{s}{z.A}\,u}{(\coe{r}{s}{z.A}\,t)} \]
+\src{theory.md \S7, H3}{kan.ts \code{com}; in \code{coeExt}, \code{hcomRecord}, \code{hcomPlain}, \code{elimFormal}; data.ts \code{depRead}}
+\end{rul}
+
+\begin{rul}{h4-1}{H4.1}{the constant $\cst{coe}_\ell$}
+\[ \cst{coe}_\ell : \textstyle\prod_{A : \I \to \tp{\ell}} \cst{Coe}(i \mapsto \tm{A\,i}), \qquad \cst{Coe}(A) := \prod_{r,s : \I} \prod_{a : A(r)} \extent{A(s)}{r = s}{a} \]
+at each level $\ell$ (D5).
+\src{theory.md \S7, H4}{check.ts \code{inferCoe}}
+\end{rul}
+
+\begin{rul}{h4-2}{H4.2}{the constant $\cst{hcom}_\ell$}
+\[ \cst{hcom}_\ell : \textstyle\prod_{A : \tp{\ell}} \cst{HCom}(\tm{A}), \qquad \cst{HCom}(A) := \prod_{r,s : \I} \prod_{\varphi : \F} \prod_{a : \prod_{i : \I} \partl{i = r \vee \varphi}{A}} \extent{A}{r = s \vee \varphi}{a(s)} \]
+\src{theory.md \S7, H4}{check.ts \code{inferHCom}}
+\end{rul}
+
+\begin{rul}{h5}{H5}{the raw operations are read through $\outs$}
+\[ \text{the raw } \cst{coe}\ r\ s\ (z.A)\ t \text{ is } \outs(\cst{coe}_\ell(z.A)(r)(s)(t)); \text{ likewise } \cst{hcom} \text{ (R5).} \]
+\src{theory.md \S7, H5}{check.ts \code{inferCoe}}
+\end{rul}
+
+\begin{rul}{h5-1}{H5.1}{coercion from an end to itself}
+\[ \inferrule{\Gamma \vdash \coe{r}{s}{z.A}\,t : \tm{A\sub{s}{z}} \\ \Gamma \vdash r \jeq s : \I}{\Gamma \vdash \coe{r}{s}{z.A}\,t \jeq t : \tm{A\sub{s}{z}}} \]
+The kernel tests $r = s$ first, at every former.
+\src{theory.md \S7, H5}{kan.ts \code{coeStep}, \code{fcoeStep}, \code{tcoeStep}: the first test, with conv.ts \code{dimEq}}
+\end{rul}
+
+\begin{rul}{h5-2}{H5.2}{composition from an end to itself}
+\[ \inferrule{\Gamma \vdash \hcom{r}{s}{A}\,\tube{\varphi \mapsto z.u}{t} : \tm{A} \\ \Gamma \vdash r \jeq s : \I}{\Gamma \vdash \hcom{r}{s}{A}\,\tube{\varphi \mapsto z.u}{t} \jeq t : \tm{A}} \]
+\src{theory.md \S7, H5}{kan.ts \code{hcomStep}: its first test}
+\end{rul}
+
+\begin{rul}{h5-3}{H5.3}{composition where a tube's face holds}
+\[ \inferrule{\Gamma \vdash \hcom{r}{s}{A}\,\tube{\varphi \mapsto z.u}{t} : \tm{A} \\ \Gamma \vdash \varphi \tru}{\Gamma \vdash \hcom{r}{s}{A}\,\tube{\varphi \mapsto z.u}{t} \jeq u\sub{s}{z} : \tm{A}} \]
+The kernel takes the first tube whose face holds. A stuck composition is tried again in each new branch.
+\src{theory.md \S7, H5}{kan.ts \code{hcomStep}: its second test; value.ts \code{KanMemo}}
+\end{rul}
+
+\begin{rul}{h6}{H6}{no validity condition}
+\[ \varphi \text{ in H1 ranges over all of } \F: \text{ the tubes need not be valid (for example } \varphi = \alpha). \]
+\src{theory.md \S7, H6}{check.ts \code{inferHCom}}
+\end{rul}
+\subsection{At \texorpdfstring{$\Pi$}{Pi}}
+
+\begin{rul}{hpi-1}{H$\Pi$.1}{coe at $\Pi$}
+\begin{align*}
+\Gamma \vdash{}& \coe{r}{s}{z.\Pi(A, B)}\,f \\
+\jeq{}& \lam\bigl(x' \mapsto \coe{r}{s}{z.\,B(z,\ \coe{s}{z}{z.A}\,x')}\bigl(f(\coe{s}{r}{z.A}\,x')\bigr)\bigr)
+  \;:\; \tm{\Pi(A, B)\sub{s}{z}}
+\end{align*}
+where $\Gamma, z : \I \vdash A : \tp{\ell_1}$, $\Gamma, z : \I, x : \tm{A} \vdash B : \tp{\ell_2}$,
+$\Gamma \vdash r, s : \I$ and $\Gamma \vdash f : \tm{\Pi(A,B)\sub{r}{z}}$.
+The kernel computes left to right, once the line's body at a fresh dimension is a $\Pi$; the
+two inner coercions are delayed.
+\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{coePi}}
+\diff{kernel computes where the theory is silent}{H$\Pi$.1}{\code{coePi} also fires on a line of $\Pi$ over $\I$, $\F$ or $[\varphi]$}{%
+\code{coeStep} chooses \code{coePi} for every value with the tag Pi, so also for a line of
+products J3 to J5, at which the theory has no $\cst{coe}$ (T6: only types have $\cst{coe}$). No checked
+term reaches it: \code{inferCoe} asks that the line be a Kan type (\code{kanOperand}).
+\texttt{theory.md} \S10.1, the row for D8, records the same arms in AnTT's kernel.}
+\end{rul}
+
+\begin{rul}{hpi-2}{H$\Pi$.2}{hcom at $\Pi$}
+\begin{align*}
+\Gamma \vdash{}& \hcom{r}{s}{\Pi(A, B)}\,\tube{\varphi \mapsto z.\,t}{f} \\
+\jeq{}& \lam\bigl(x \mapsto \hcom{r}{s}{B(x)}\,\tube{\varphi \mapsto z.\,t(x)}{(f(x))}\bigr) \;:\; \tm{\Pi(A, B)}
+\end{align*}
+where $\Gamma, z : \I, [\varphi] \vdash t : \tm{\Pi(A,B)}$ and $\Gamma, [\varphi] \vdash t\sub{r}{z} \jeq f$.
+The kernel tries H5.2 and H5.3 first.
+\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{hcomStep}, the arm at a $\Pi$}
+\diff{kernel computes where the theory is silent}{H$\Pi$.2}{the $\Pi$ arm of \code{hcomStep} also fires on a $\Pi$ over $\I$, $\F$ or $[\varphi]$}{%
+As at H$\Pi$.1: the arm does not look at the sort of the domain. No checked term reaches it, because
+\code{inferHCom} asks for a Kan type (\code{kanOperand}) and \code{piSort} makes such a $\Pi$ a pretype.
+Evidence: kan.ts 155--156, 177--189, 417--426; check.ts 118--134, 507.}
+\end{rul}
+
+\subsection{At records}
+
+\begin{rul}{m4}{M4}{coercion of a tuple}
+\[ \cst{mcoe}^{\dir{r}{s}}_{z.\Theta}(\bar t)_k \;:=\; \coe{r}{s}{w.\,A_k\sub{w}{z}\sub{\cst{mcoe}^{\dir{r}{w}}_{z.\Theta}(\bar t)_{<k}}{\bar x_{<k}}}\,t_k \]
+for $\Gamma, z : \I \vdash \Theta \tele$ and $\bar t : \Theta\sub{r}{z}$; so $\cst{mcoe}^{\dir{r}{s}}_{z.\Theta}(\bar t) : \Theta\sub{s}{z}$. Each entry goes
+along its own type at the fillers of the earlier entries. By H5, $\cst{mcoe}^{\dir{r}{r}}(\bar t) = \bar t$.
+\src{theory-data.md \S14, M4}{kan.ts \code{coeRecord}, with \code{mcoe}}
+\end{rul}
+
+\begin{rul}{m5}{M5}{composition of a tuple}
+\begin{align*}
+\fillop{r}{s}{\Theta;\bar\mu}(\varphi; \bar t; \bar b)_k &:= \hcom{r}{s}{A_k}\,\tube{\varphi \mapsto y.\,t_k(y)(\pfs)}{b_k} && \text{where } \mu_k = \cst{hcom}\\
+\fillop{r}{s}{\Theta;\bar\mu}(\varphi; \bar t; \bar b)_k &:= \com{r}{s}{w.\,A_k\sub{\fillop{r}{w}{}{}_{<k}}{\bar x_{<k}}}\,\tube{\varphi \mapsto y.\,t_k(y)(\pfs)}{b_k} && \text{where } \mu_k = \cst{com}
+\end{align*}
+for marks $\bar\mu \in \{\cst{hcom}, \cst{com}\}^n$, where $\mu_k = \cst{hcom}$ only if $A_k$ does not mention the earlier
+variables; $\bar b : \Theta$, $\bar t : \prd{y}{\I}{\partl{\varphi}{\Theta}}$ with $\bar t(r)(\pfs) \jeq \bar b$ under $\varphi$.
+\src{theory-data.md \S14, M5}{kan.ts \code{hcomRecord}; the marks: \code{fieldByCom}, used by \code{hcomPlain}}
+\end{rul}
+
+\begin{rul}{m6}{M6}{the two Kan equations at records}
+\[ \text{HR.1 and HR.2. The marks go by position alone: the first field by } \cst{hcom}, \text{ every later one by } \cst{com}. \]
+With $n = 0$ both right sides are $\rec()$. The same at a declared record ($\Delta$4a).
+\src{theory-data.md \S14, M6}{kan.ts \code{hcomRecord}, \code{coeRecord}}
+\end{rul}
+
+\begin{rul}{hr-1}{HR.1}{$\cst{coe}$ at a record}
+\[ \Gamma \vdash \coe{r}{s}{z.\Rec(\Theta)}\,t \jeq \rec\bigl(\cst{mcoe}^{\dir{r}{s}}_{z.\Theta}(t.\bar f)\bigr) : \tm{\Rec(\Theta)\sub{s}{z}} \]
+\src{theory.md \S8, ``The Kan equations''; M6}{kan.ts \code{coeRecord}, with \code{mcoe}}
+\end{rul}
+
+\begin{rul}{hr-2}{HR.2}{$\cst{hcom}$ at a record}
+\[ \Gamma \vdash \hcom{r}{s}{\Rec(\Theta)}\,\tube{\varphi \mapsto z.t}{b} \jeq \rec\bigl(\fillop{r}{s}{\Theta;(\cst{hcom},\cst{com},\dots,\cst{com})}(\varphi; (z \mapsto [\varphi] \mapsto t.\bar f); b.\bar f)\bigr) : \tm{\Rec(\Theta)} \]
+\src{theory.md \S8, ``The Kan equations''; M6}{kan.ts \code{hcomRecord}}
+\end{rul}
+
+\subsection{At extension types}
+
+\begin{rul}{he-1a}{HE.1a}{$\cst{coe}$ at $\Ext$, where the face is not false}
+\[ \Gamma \vdash \coe{r}{s}{z.\Ext(\bar\imath.A; \varphi \mapsto u)}\,e \jeq \elam\bigl(\bar\imath \mapsto \ins(\com{r}{s}{z.A}\,\tube{\varphi \mapsto z.u}{(e \eat \bar\imath)})\bigr) \]
+where $\varphi$ is not false for fresh $\bar\imath$.
+\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{coeExt}, with \code{cube}}
+\end{rul}
+
+\begin{rul}{he-1b}{HE.1b}{$\cst{coe}$ at $\Ext$, where the face is false}
+\[ \Gamma \vdash \coe{r}{s}{z.\Ext(\bar\imath.A; \varphi \mapsto u)}\,e \jeq \elam\bigl(\bar\imath \mapsto \ins(\coe{r}{s}{z.A}\,(e \eat \bar\imath))\bigr) \]
+where $\varphi$ is false for fresh $\bar\imath$.
+The kernel tests ``false'' as ``the type has no face''. That is the same test, because the kernel refuses
+a face that can never hold at formation (see P4.f).
+\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{coeExt}, with \code{cube}}
+\end{rul}
+
+\begin{rul}{he-2}{HE.2}{$\cst{hcom}$ at $\Ext$}
+\[ \Gamma \vdash \hcom{r}{s}{\Ext(\bar\imath.A; \varphi \mapsto u)}\,\tube{\psi \mapsto z.t}{e} \jeq \elam\bigl(\bar\imath \mapsto \ins(\hcom{r}{s}{A}\,\tube{\varphi \mapsto \_.u \mid \psi \mapsto z.\,t \eat \bar\imath}{(e \eat \bar\imath)})\bigr) \]
+\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{hcomStep}, the arm at an extension type}
+\end{rul}
+
+\subsection{At universes}
+
+\begin{rul}{ht-1}{HT.1}{$\cst{coe}$ at a universe}
+\[ \Gamma \vdash \coe{r}{s}{z.\Type{\ell}}\,A \jeq A : \tp{\ell} \]
+\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{coeStep}, the arm at a universe}
+\end{rul}
+
+\begin{rul}{ht-2}{HT.2}{$\cst{hcom}$ at a universe is a former}
+\[ \hcom{r}{s}{\Type{\ell}}\,\tube{\varphi \mapsto z.B}{A} \text{ does not reduce (but by H5): it is P7's composite type.} \]
+\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{hcomStep}: no arm computes at a universe; universe.ts \code{compositeHead}}
+\end{rul}
+\subsection{At data types}\label{sec:kan-data}
+
+$\cst{coe}$ and $\cst{hcom}$ are H4's constants. All results are taken through $\outs$ (H5), so H5's boundary equations
+hold at data types as everywhere. In G6 to G8, $\mcoe{r}{s}{}$ is $\mcoe{r}{s}{z.\Delta_\sigma[\bar p(z)]}$, and a $\cst{tcoe}$
+written without its line has the line of the left side.
+
+\begin{rul}{n5}{N5}{formal coercion between indices}
+\[ \cst{fcoe}_\sigma\{\bar u\} : \prd{\bar p}{\Gamma_P}{\prd{\bar\delta}{(\prd{z}{\I}{\Delta_\sigma})}{\prd{r\ s}{\I}{\prd{t}{\tml{\ell}{X_\sigma\,\bar p\,\bar\delta(r)}}{\extent{\tml{\ell}{X_\sigma\,\bar p\,\bar\delta(s)}}{r = s}{t}}}}} \]
+for each sort with $\Delta_\sigma$ not empty; an extent (J6). Written $\fcoe{r}{s}{z.\,X_\sigma\,\bar p\,\bar\delta(z)}(t)$, which
+means $\outs$ of the result, so $\fcoe{r}{r}{}(t) \jeq t$.
+\src{theory-data.md \S18.2, N5}{check.ts \code{inferCoe}; kan.ts \code{fcoe}, \code{fcoeStep}}
+\end{rul}
+
+\begin{rul}{n6}{N6}{total-space coercion}
+\begin{multline*}
+\cst{tcoe}_\sigma\{\bar u\} : \prd{\bar p}{(\prd{z}{\I}{\Gamma_P})}{\prd{r\ s}{\I}{\prd{\bar\delta}{\Delta_\sigma[\bar p(r)]}{\prd{t}{\tml{\ell}{X_\sigma\,\bar p(r)\,\bar\delta}}{}}}}\\
+\extent{\tml{\ell}{X_\sigma\,\bar p(s)\,\mcoe{r}{s}{z.\Delta_\sigma[\bar p(z)]}(\bar\delta)}}{r = s}{t}
+\end{multline*}
+for each sort with $\Delta_\sigma$ not empty. Written $\tcoe{r}{s}{z.\,X_\sigma\,\bar p(z)}\langle\bar\delta\rangle(t)$. The extent
+is well formed: where $r = s$, $\bar p(s) \jeq \bar p(r)$ (C4) and $\mcoe{r}{s}{}(\bar\delta) \jeq \bar\delta$ (M4).
+\src{theory-data.md \S18.2, N6}{check.ts \code{inferTCoe}; kan.ts \code{tcoe}, \code{landType}; the class of the line: walk.ts \code{walkAt}}
+\end{rul}
+
+\begin{rul}{r10}{R10}{reading: $\cst{coe}$ and $\cst{hcom}$ at a data type}
+The raw \code{Coe} and \code{HCom} at a data type are H4's constants, read as at every type (R5).
+\src{theory-data.md \S21.1, R10}{see H1, H2}
+\end{rul}
+
+\begin{rul}{r11}{R11}{reading: $\cst{fcoe}$}
+\[ \inferrule{\Gamma, z : \I \vdash K \leadsto X_\sigma\{\bar\ell\}\,\bar p'(z)\,\bar\delta(z) \\ \Delta_\sigma \text{ not empty} \\ \Gamma, z : \I \vdash \bar p'(z) \jeq \bar p'(0) : \Gamma_P \\ \Gamma \vdash t \leadsto t' \Leftarrow K\sub{r}{z}}{\Gamma \vdash \raw{fcoe}\ r\ s\ (z.K)\ t \leadsto \outs(\cst{fcoe}_\sigma\{\bar\ell\}(\bar p'(0))(z \mapsto \bar\delta(z))(r)(s)(t'))} \]
+The parameters must not move along the line. The kernel compares $\bar p'(z)$ with $\bar p'(r)$, as AnTT's reference
+does; each test follows from the other (put $r$, or $0$, for the generic $z$, then use transitivity).
+\src{theory-data.md \S21.1, R11}{check.ts \code{inferCoe}; kan.ts \code{fcoe}, \code{fcoeStep}}
+\end{rul}
+
+\begin{rul}{r12}{R12}{reading: $\cst{tcoe}$}
+\[ \inferrule{K = X_\sigma\{\bar\ell\}\,\bar p(z) \text{, a sort with } \Delta_\sigma \text{ not empty, by its name} \\ \Gamma, z : \I \vdash \bar p(z) : \Gamma_P \\ \Gamma \vdash \bar\delta : \Delta_\sigma[\bar p(r)] \\ \Gamma \vdash t : \tm{X_\sigma\,\bar p(r)\,\bar\delta}}{\Gamma \vdash \raw{tcoe}\ r\ s\ (z.K)\ \langle\bar\delta\rangle\ t \leadsto \outs(\cst{tcoe}_\sigma\{\bar\ell\}(\bar p)(r)(s)(\bar\delta)(t))} \]
+$K$ is of the class S of \texttt{raw-terms.md}: the sort is part of the form, as in N6. A term whose value is the
+former would not do, because a test on its value is not stable under $\eta$.
+\src{theory-data.md \S21.1, R12}{check.ts \code{inferTCoe}; kan.ts \code{tcoe}, \code{landType}; walk.ts \code{walkAt}}
+\end{rul}
+
+\begin{rul}{g5}{G5}{abbreviation at a sort with no index}
+\[ \text{at a sort with } \Delta_\sigma \text{ empty:}\quad \fcoe{r}{s}{z.\,X_\sigma\,\bar p}(t) \text{ stands for } t, \qquad \tcoe{r}{s}{z.\,X_\sigma\,\bar p(z)}\langle\rangle(t) \text{ stands for } \coe{r}{s}{z.\,X_\sigma\,\bar p(z)}(t) \]
+So one set of rows serves indexed and unindexed sorts. The kernel refuses the two raw forms at such a sort.
+\src{theory-data.md \S20, G5}{kan.ts \code{tcoe}, \code{coeData}}
+\end{rul}
+
+\begin{rul}{g1}{G1}{$\cst{hcom}$ at a plain declaration}
+\[ \hcom{r}{s}{X_\sigma\,\bar p}\,\tube{\varphi \mapsto y.\,c(\bar p; \bar t(y)(\pfs))}{c(\bar p; \bar b)} \jeq c(\bar p; \fillop{r}{s}{\Fl[\bar p]; \bar\mu}(\varphi; \bar t; \bar b)) : \tml{\ell}{X_\sigma\,\bar p} \]
+at every constructor of a plain declaration, for $\bar b : \Fl[\bar p]$ and $\bar t : \prd{y}{\I}{\partl{\varphi}{\Fl[\bar p]}}$ with
+$\bar t(r)(\pfs) \jeq \bar b$ under $\varphi$ (M5). The marks $\bar\mu$ are data of the declaration (S10, R13). With no tube
+($\varphi = \bot$) G1 still applies. The kernel's test, ``every tube is headed by $c$ wherever its cofibration can
+hold'', is the premise (L2).
+\src{theory-data.md \S20, G1}{kan.ts \code{hcomPlain}, with \code{fieldByCom}}
+\end{rul}
+
+\begin{rul}{g2}{G2}{$\cst{hcom}$ at a declaration that is not plain}
+\[ \hcom{r}{s}{X_\sigma\,\bar p\,\bar\delta}\,\tube{\varphi \mapsto y.t}{b} \text{ has no equation but H5's: it is a formal composite.} \]
+There is no constant $\cst{fhcom}$: it is $\cst{hcom}$ at such a sort.
+\src{theory-data.md \S20, G2}{kan.ts \code{hcomStep}, the arm at a data type; \code{formal}}
+\end{rul}
+
+\begin{rul}{g3}{G3}{$\cst{coe}$ at a closed declaration}
+\[ \coe{r}{s}{z.\,X_\sigma\{\bar\ell\}}(t) \jeq t : \tml{\ell}{X_\sigma\{\bar\ell\}} \]
+at every sort of a closed declaration. At a declaration with no parameters but with indices, $\cst{coe}$ is not the
+identity: that would prove $\cst{loop} = \cst{refl}$.
+\src{theory-data.md \S20, G3}{kan.ts \code{coeData}, with \code{isClosed}}
+\end{rul}
+
+\begin{rul}{g4}{G4}{$\cst{coe}$ at a declaration that is not closed}
+\[ \coe{r}{s}{z.\,X_\sigma\,\bar p(z)\,\bar\delta(z)}(t) \jeq \fcoe{r}{s}{z.\,X_\sigma\,\bar p(s)\,\mcoe{z}{s}{w.\Delta_\sigma[\bar p(w)]}(\bar\delta(z))}(\tcoe{r}{s}{z.\,X_\sigma\,\bar p(z)}\langle\bar\delta(r)\rangle(t)) \]
+The right side lands in $X_\sigma\,\bar p(s)\,\bar\delta(s)$, by M4.
+\src{theory-data.md \S20, G4}{kan.ts \code{coeData}}
+\end{rul}
+
+\begin{rul}{g6}{G6}{$\cst{tcoe}$ through a formal $\cst{hcom}$}
+\[ \tcoe{r}{s}{z.\,X_\sigma\,\bar p(z)}\langle\bar\delta\rangle(\hcom{r'}{s'}{X_\sigma\,\bar p(r)\,\bar\delta}\,\tube{\psi \mapsto y.t}{b}) \jeq \hcom{r'}{s'}{X_\sigma\,\bar p(s)\,\mcoe{r}{s}{}(\bar\delta)}\,\tube{\psi \mapsto y.\,\tcoe{r}{s}{}\langle\bar\delta\rangle(t)}{\tcoe{r}{s}{}\langle\bar\delta\rangle(b)} \]
+at every sort of a declaration that is neither plain nor closed.
+\src{theory-data.md \S20, G6}{kan.ts \code{tcoeStep}, through a formal \code{hcom}}
+\end{rul}
+
+\begin{rul}{g7}{G7}{$\cst{tcoe}$ through an $\cst{fcoe}$}
+\[ \tcoe{r}{s}{z.\,X_\sigma\,\bar p(z)}\langle\bar\delta(s')\rangle(\fcoe{r'}{s'}{w.\,X_\sigma\,\bar p(r)\,\bar\delta(w)}(t)) \jeq \fcoe{r'}{s'}{w.\,X_\sigma\,\bar p(s)\,\mcoe{r}{s}{}(\bar\delta(w))}(\tcoe{r}{s}{}\langle\bar\delta(r')\rangle(t)) \]
+at every sort with $\Delta_\sigma$ not empty.
+\src{theory-data.md \S20, G7}{kan.ts \code{tcoeStep}, through an \code{fcoe}}
+\end{rul}
+
+\begin{rul}{g8}{G8}{$\cst{tcoe}$ on a constructor}
+\begin{align*}
+\bar x^w &:= \mcoe{r}{w}{z.\Fl[\bar p(z)]}(\bar x), \qquad L(z) := X_\sigma\,\bar p(s)\,\mcoe{z}{s}{w.\Delta_\sigma[\bar p(w)]}(\bar e[\bar p(z), \bar x^z])\\
+T_h(y) &:= \fcoe{y}{r}{z.L(z)}(\tcoe{y}{s}{z.\,X_\sigma\,\bar p(z)}\langle\bar e[\bar p(y), \bar x^y]\rangle(m_h[\bar p(y), \bar x^y, \bar r]))\\
+\tcoe{r}{s}{z.\,X_\sigma\,\bar p(z)}\langle\bar e[\bar p(r), \bar x]\rangle(c(\bar p(r))(\bar x)(\bar r)) &\jeq
+\hcom{s}{r}{L(r)}\,\tube{\xi_h[\bar r] \mapsto y.\,T_h(y)}{(\fcoe{s}{r}{z.L(z)}(c(\bar p(s))(\bar x^s)(\bar r)))}
+\end{align*}
+at every constructor, point or path, of a declaration that is not closed; one tube for each face $h$. With no face
+there is no $\cst{hcom}$. At a point constructor read $c(\bar p; \bar x)$. The kernel writes each tube with the
+rebuilt path constructor at $y$ in place of $m_h$; under $\xi_h[\bar r]$ the two are equal by N4.
+\src{theory-data.md \S20, G8}{kan.ts \code{tcoeCon}}
+\end{rul}
+
+\begin{rul}{e3}{E3}{$\elim$ on a formal $\cst{hcom}$}
+\[ \elim_\sigma(\bar\delta; \hcom{r}{s}{X_\sigma\,\bar p\,\bar\delta}\,\tube{\varphi \mapsto y.t}{b}) \jeq \com{r}{s}{w.\,P_\sigma\,\bar\delta\,(\hcom{r}{w}{X_\sigma\,\bar p\,\bar\delta}\,\tube{\varphi \mapsto y.t}{b})}\,\tube{\varphi \mapsto y.\,\elim_\sigma(\bar\delta; t)}{\elim_\sigma(\bar\delta; b)} \]
+at every sort of a declaration that is not plain. At a plain declaration there is no equation on an $\cst{hcom}$ (D14).
+\src{theory-data.md \S19.3, E3}{kan.ts \code{elimFormal}, the arm at a formal \code{hcom}; chosen by eval.ts \code{eliminate}}
+\end{rul}
+
+\begin{rul}{e4}{E4}{$\elim$ on an $\cst{fcoe}$}
+\[ \elim_\sigma(\bar\delta(s); \fcoe{r}{s}{z.\,X_\sigma\,\bar p\,\bar\delta(z)}(t)) \jeq \coe{r}{s}{w.\,P_\sigma\,\bar\delta(w)\,(\fcoe{r}{w}{z.\,X_\sigma\,\bar p\,\bar\delta(z)}(t))}(\elim_\sigma(\bar\delta(r); t)) \]
+at every sort with $\Delta_\sigma$ not empty.
+\src{theory-data.md \S19.3, E4}{kan.ts \code{elimFormal}, the arm at an \code{fcoe}}
+\end{rul}
+
+\begin{rul}{20-1}{20.1}{every equation with its telescope}
+Each equation of M6, N4, E1 to E5 and G1 to G8 is a schema over a closed telescope (\texttt{theory-data.md} \S20.1).
+No telescope holds an equation between elements: where a row has the premise ``the tube agrees with the cap'', the
+closed form packs cap and tube into one partial element $d : \prd{y}{\I}{\partl{y = r \vee \varphi}{J}}$, and $b$
+abbreviates $d(r)(\pfs)$. For example, E3 is over
+$\bar p; \bar P; \bar q; \bar\delta : \Delta_\sigma; r\ s : \I; \varphi : \F; d : \prd{y}{\I}{\partl{y = r \vee \varphi}{\tml{\ell}{X_\sigma\,\bar p\,\bar\delta}}}$.
+\src{theory-data.md \S20.1}{no code: notation}
+\end{rul}
+
+% ======================================================================
+\section{V types}\label{sec:v}
+
+$\cst{Equiv}$ is the built-in definition EQ3; $e.0$ is the map of an equivalence. In this section
+$V$ stands for $\Vt_\ell(r, A, B, e)$. $A$ and $e$ are partial elements on $r = 0$, written as if total
+(\texttt{theory-universe.md} \S15.0). An extent with two faces abbreviates one face and a split.
+
+\begin{rul}{p6-f}{P6.f}{formation}
+\[ \inferrule{\Gamma \vdash r : \I \\ \Gamma, [r = 0] \vdash A : \tp{\ell} \\ \Gamma \vdash B : \tp{\ell} \\ \Gamma, [r = 0] \vdash e : \tm{\cst{Equiv}\{\ell\}\,A\,B}}{\Gamma \vdash \Vt_\ell(r, A, B, e) : \{\tp{\ell} \mid r = 0 \hookrightarrow A,\ r = 1 \hookrightarrow B\}} \]
+\src{theory.md \S8, P6}{check.ts \code{vFormation}, used by the arm at V of \code{infer}; two V types: conv.ts \code{convTy}, the arm at VTy}
+\end{rul}
+
+\begin{rul}{p6-1}{P6.1}{V at $r = 0$}
+\[ \inferrule{\Gamma \vdash V : \tp{\ell}}{\Gamma, [r = 0] \vdash V \jeq A : \tp{\ell}} \]
+\src{theory.md \S8, P6}{eval.ts \code{vType}; where $r$ becomes an end later: \code{refire}}
+\end{rul}
+
+\begin{rul}{p6-2}{P6.2}{V at $r = 1$}
+\[ \inferrule{\Gamma \vdash V : \tp{\ell}}{\Gamma, [r = 1] \vdash V \jeq B : \tp{\ell}} \]
+\src{theory.md \S8, P6}{eval.ts \code{vType}; \code{refire}}
+\end{rul}
+
+\begin{rul}{p6-i}{P6.i}{introduction}
+\[ \inferrule{\Gamma, [r = 0] \vdash u : \tm{A} \\ \Gamma \vdash v : \tm{B} \\ \Gamma, [r = 0] \vdash v \jeq e.0(u) : \tm{B}}{\Gamma \vdash \vin(u, v) : \{\tm{V} \mid r = 0 \hookrightarrow u,\ r = 1 \hookrightarrow v\}} \]
+\src{theory.md \S8, P6}{check.ts \code{checkVIn}, with \code{carries}}
+\end{rul}
+
+\begin{rul}{p6-3}{P6.3}{$\vin$ at $r = 0$}
+\[ \Gamma, [r = 0] \vdash \vin(u, v) \jeq u : \tm{V} \]
+\src{theory.md \S8, P6}{eval.ts \code{vin}; \code{refire}, which each eliminator tries on a $\vin$ made in another branch (\code{madeElsewhere})}
+\end{rul}
+
+\begin{rul}{p6-4}{P6.4}{$\vin$ at $r = 1$}
+\[ \Gamma, [r = 1] \vdash \vin(u, v) \jeq v : \tm{V} \]
+\src{theory.md \S8, P6}{eval.ts \code{vin}; \code{refire}}
+\end{rul}
+
+\begin{rul}{p6-e}{P6.e}{elimination}
+\[ \inferrule{\Gamma \vdash t : \tm{V}}{\Gamma \vdash \vproj(t) : \{\tm{B} \mid r = 0 \hookrightarrow e.0(t),\ r = 1 \hookrightarrow t\}} \]
+\src{theory.md \S8, P6}{check.ts \code{infer}, the arm at VProj, with \code{vFormation}}
+\end{rul}
+
+\begin{rul}{p6-5}{P6.5}{$\vproj$ at $r = 0$}
+\[ \Gamma, [r = 0] \vdash \vproj(t) \jeq e.0(t) : \tm{B} \]
+\src{theory.md \S8, P6}{eval.ts \code{vproj}, \code{equivApp}; on a stuck value, later: \code{frameFires}}
+\end{rul}
+
+\begin{rul}{p6-6}{P6.6}{$\vproj$ at $r = 1$}
+\[ \Gamma, [r = 1] \vdash \vproj(t) \jeq t : \tm{B} \]
+\src{theory.md \S8, P6}{eval.ts \code{vproj}; \code{frameFires}}
+\end{rul}
+
+\begin{rul}{p6-beta}{P6.$\beta$}{computation}
+\[ \inferrule{\Gamma \vdash \vin(u, v) : \tm{V}}{\Gamma \vdash \vproj(\vin(u, v)) \jeq v : \tm{B}} \]
+\src{theory.md \S8, P6}{eval.ts \code{vproj}}
+\end{rul}
+
+\begin{rul}{p6-eta}{P6.$\eta$}{extensionality}
+\[ \inferrule{\Gamma \vdash t : \tm{V}}{\Gamma \vdash t \jeq \vin(t, \vproj(t)) : \tm{V}} \]
+\src{theory.md \S8, P6}{conv.ts \code{convStep}, the arm at VTy}
+\end{rul}
+
+\subsection{\texorpdfstring{$\cst{hcom}$}{hcom} and \texorpdfstring{$\cst{coe}$}{coe} at V}
+
+\begin{rul}{hv1}{HV1}{$\cst{hcom}$ at V}
+\begin{align*}
+O(w) &:= \hcom{r}{w}{A}\,\tube{\varphi \mapsto z.t}{t_0} \quad : \tm{A} \text{ under } x = 0\\
+\hcom{r}{s}{\Vt(x,A,B,e)}\,\tube{\varphi \mapsto z.t}{t_0} &\jeq \vin\Bigl(O(s),\ \hcom{r}{s}{B}\,\bigl\langle \varphi \mapsto z.\,\vproj(t) \mid x = 0 \mapsto w.\,e.0(O(w))\\
+&\hspace{9.5em} \mid x = 1 \mapsto w.\,\hcom{r}{w}{B}\,\tube{\varphi \mapsto z.t}{t_0} \bigr\rangle\,(\vproj(t_0))\Bigr)
+\end{align*}
+for V data $(x, A, B, e)$, $t_0 : \tm{V}$ and $\Gamma, z : \I, [\varphi] \vdash t : \tm{V}$ with $t\sub{r}{z} \jeq t_0$ under $\varphi$. No side condition.
+\src{theory-universe.md \S15.2, HV1}{universe.ts \code{hcomV}, chosen by kan.ts \code{hcomStep}, the arm at VTy}
+\end{rul}
+
+\begin{rul}{hv2}{HV2}{$\cst{coe}$ at V, across}
+\begin{align*}
+\coe{r}{s}{z.\Vt(x, A(z), B(z), e(z))}\,u \jeq \vin\Bigl(&\coe{r}{s}{z.A(z)}\,u,\\
+&\com{r}{s}{z.B(z)}\,\bigl\langle x = 0 \mapsto z.\,e(z).0(\coe{r}{z}{z.A(z)}\,u) \mid x = 1 \mapsto z.\,\coe{r}{z}{z.B(z)}\,u \bigr\rangle\,(\vproj(u))\Bigr)
+\end{align*}
+where the V type's dimension $x$ does not mention the line's variable $z$.
+\src{theory-universe.md \S15.3, HV2}{universe.ts \code{coeV}, with \code{vAt}; chosen by kan.ts \code{coeStep}, the arm at VTy}
+\end{rul}
+
+\begin{rul}{hv3}{HV3}{$\cst{coe}$ at V, along}
+\begin{align*}
+N &:= \coe{r}{s}{x.B(x)}\,(\vproj(u)) : \tm{B(s)} \\
+F_b &:= \cst{Fiber}\{\ell\}(A(s))(B(s))(e(s).0)(N), \qquad C := e(s).1(N) \qquad (\text{under } s = 0)\\
+q &:= (u, \langle\_\rangle N) : \tm{F_b} \quad (\text{under } s = 0 \wedge r = 0)\\
+O &:= \hcom{1}{0}{F_b}\,\tube{r = 0 \mapsto y.\,C.1(q) \eat y \mid r = 1 \mapsto \_.\,C.0}{C.0} \quad (\text{under } s = 0)\\
+P &:= \hcom{1}{s}{B(s)}\,\tube{r = 0 \mapsto \_.N \mid r = s \mapsto \_.N \mid s = 0 \mapsto y.\,O.1 \eat y}{N}\\
+\coe{r}{s}{x.\Vt(x, A(x), B(x), e(x))}\,u &\jeq \vin(O.0, P) : \tm{\Vt(s, A(s), B(s), e(s))}
+\end{align*}
+where the V type's dimension is the line's variable. The kernel returns $N$ at once when $s = 1$, which
+is $\vin(O.0, P)$ there by P6.4 and H5.2.
+\src{theory-universe.md \S15.3, HV3}{universe.ts \code{coeV}, with \code{vAt}}
+\diff{computes differently}{HV3, K5}{the fiber of HV3 is built at $\cst{Fiber}\{0\}$, whatever $\ell$}{%
+\code{coeV} builds $F_b$ as $\cst{Fiber}\{0\}$ and runs the $\cst{hcom}$ there. K0 and K5 name one place where the
+kernel forgets a level (two V types' equivalences compared at $\cst{Equiv}\{0\}$, conv.ts 249--254); this is a second
+place, which the theory does not list. The bodies of the prelude do not mention $\ell$, and $\cst{hcom}$ at a record
+computes field by field, so the result does not depend on the level. Evidence: universe.ts 103--115; prelude.ts 36--48.}\label{diff:hv3}
+\end{rul}
+
+\begin{rul}{15-4}{15.4}{which of HV2 and HV3 applies}
+\[ \text{along } z.\,\Vt(x, \dots): \quad x \text{ is a dimension, so either } x \text{ is } z \ \text{(HV3)}, \text{ or } x \text{ does not mention } z \ \text{(HV2)}. \]
+The kernel reads $A$, $B$ and $e$ at the line's fresh dimension and substitutes.
+\src{theory-universe.md \S15.4}{universe.ts \code{coeV}, with \code{vAt}; subst.ts \code{dimSubst}}
+\end{rul}
+
+% ======================================================================
+\section{Composite types, \texorpdfstring{$\cst{box}$}{box} and \texorpdfstring{$\cst{cap}$}{cap}}\label{sec:composite}
+
+In this section $F$ stands for $\hcom{r}{s}{\Type{\ell}}\,\tube{\varphi \mapsto i.B}{A}$, a type former that does not
+reduce (HT.2); $B$ is a partial element on $\varphi$, written as if total.
+
+\begin{rul}{p7-f}{P7.f}{formation}
+\[ \inferrule{\Gamma \vdash r, s : \I \\ \Gamma \vdash \varphi : \F \\ \Gamma \vdash A : \tp{\ell} \\ \Gamma, i : \I, [\varphi] \vdash B : \tp{\ell} \\ \Gamma, [\varphi] \vdash B\sub{r}{i} \jeq A : \tp{\ell}}{\Gamma \vdash F : \{\tp{\ell} \mid r = s \hookrightarrow A,\ \varphi \hookrightarrow B\sub{s}{i}\}} \]
+This is H1 at $\Type{\ell}$, with the extent spelled with two faces.
+\src{theory.md \S8, P7}{written: see H1; carried: check.ts \code{composite}; two composites: conv.ts \code{sameHead}, the arm at HCom}
+\end{rul}
+
+\begin{rul}{p7-1}{P7.1}{the composite at $r = s$}
+\[ \Gamma, [r = s] \vdash F \jeq A : \tp{\ell} \]
+\src{theory.md \S8, P7}{see H5.2}
+\end{rul}
+
+\begin{rul}{p7-2}{P7.2}{the composite on its tube}
+\[ \Gamma, [\varphi] \vdash F \jeq B\sub{s}{i} : \tp{\ell} \]
+\src{theory.md \S8, P7}{see H5.3}
+\end{rul}
+
+\begin{rul}{p7-i}{P7.i}{introduction}
+\[ \inferrule{\Gamma, [\varphi] \vdash u : \tm{B\sub{s}{i}} \\ \Gamma \vdash u_0 : \tm{A} \\ \Gamma, [\varphi] \vdash u_0 \jeq \coe{s}{r}{i.B}\,u : \tm{A}}{\Gamma \vdash \bx(u, u_0) : \{\tm{F} \mid r = s \hookrightarrow u_0,\ \varphi \hookrightarrow u\}} \]
+\src{theory.md \S8, P7}{check.ts \code{checkBox}, with \code{carries}}
+\diff{kernel stricter}{P7.f, P7.i, P7.e}{the composite carried by $\bx$ and $\cp$ must have a level of at most $2^{24}$}{%
+\code{composite} refuses the composite type that a $\bx$ or a $\cp$ carries when its level is above
+\code{LEVEL\_INPUT\_MAX} $= 2^{24}$ (LevelTooLarge). The same composite written as $\cst{hcom}$ at $\Type{\ell}$
+has no such bound. \texttt{theory.md} \S5 records the same limit in AnTT's kernel and calls it a limit of the
+kernel, not a rule. Evidence: check.ts 570--580, 622, 754.}
+\end{rul}
+
+\begin{rul}{p7-3}{P7.3}{$\bx$ at $r = s$}
+\[ \Gamma, [r = s] \vdash \bx(u, u_0) \jeq u_0 : \tm{F} \]
+\src{theory.md \S8, P7}{eval.ts \code{box}; \code{refire}, which each eliminator tries on a $\bx$ made elsewhere (\code{madeElsewhere})}
+\end{rul}
+
+\begin{rul}{p7-4}{P7.4}{$\bx$ on the tube}
+\[ \Gamma, [\varphi] \vdash \bx(u, u_0) \jeq u : \tm{F} \]
+\src{theory.md \S8, P7}{eval.ts \code{box}; \code{refire}}
+\end{rul}
+
+\begin{rul}{p7-e}{P7.e}{elimination}
+\[ \inferrule{\Gamma \vdash t : \tm{F}}{\Gamma \vdash \cp(t) : \{\tm{A} \mid r = s \hookrightarrow t,\ \varphi \hookrightarrow \coe{s}{r}{i.B}\,t\}} \]
+\src{theory.md \S8, P7}{check.ts \code{infer}, the arm at Cap, with \code{composite}}
+\end{rul}
+
+\begin{rul}{p7-5}{P7.5}{$\cp$ at $r = s$}
+\[ \Gamma, [r = s] \vdash \cp(t) \jeq t : \tm{A} \]
+\src{theory.md \S8, P7}{eval.ts \code{capOf}; on a stuck value, later: \code{frameFires}}
+\end{rul}
+
+\begin{rul}{p7-6}{P7.6}{$\cp$ on the tube}
+\[ \Gamma, [\varphi] \vdash \cp(t) \jeq \coe{s}{r}{i.B}\,t : \tm{A} \]
+\src{theory.md \S8, P7}{eval.ts \code{capOf}; \code{frameFires}}
+\end{rul}
+
+\begin{rul}{p7-beta}{P7.$\beta$}{computation}
+\[ \inferrule{\Gamma \vdash \bx(u, u_0) : \tm{F}}{\Gamma \vdash \cp(\bx(u, u_0)) \jeq u_0 : \tm{A}} \]
+\src{theory.md \S8, P7}{eval.ts \code{capOf}}
+\end{rul}
+
+\begin{rul}{p7-eta}{P7.$\eta$}{extensionality}
+\[ \inferrule{\Gamma \vdash t : \tm{F}}{\Gamma \vdash t \jeq \bx(t, \cp(t)) : \tm{F}} \]
+\src{theory.md \S8, P7}{conv.ts \code{convStep}, the arm at Neu, with universe.ts \code{compositeHead}}
+\end{rul}
+
+\subsection{\texorpdfstring{$\cst{hcom}$}{hcom} and \texorpdfstring{$\cst{coe}$}{coe} at a composite}
+
+Composite data $(s, s', \varphi, A, B)$ write the composite's own direction $s \rightsquigarrow s'$, so that
+$r \rightsquigarrow r'$ is free for the operation (\texttt{theory-universe.md} \S15.0). $|F|$ is the composite.
+$B_w$ abbreviates the line $z.\,B(w)(z)$.
+
+\begin{rul}{hu1}{HU1}{$\cst{hcom}$ at a composite}
+\begin{align*}
+P(w) &:= \hcom{r}{w}{B(s')}\,\tube{\psi \mapsto y.t}{t_0} \quad : \tm{B(s')} \text{ under } \varphi\\
+Q &:= \hcom{r}{r'}{A}\,\bigl\langle \psi \mapsto y.\,\cp(t) \mid \varphi \mapsto w.\,\coe{s'}{s}{z.B(z)}\,P(w)\\
+&\hspace{5em} \mid s = s' \mapsto w.\,\hcom{r}{w}{A}\,\tube{\psi \mapsto y.t}{t_0} \bigr\rangle\,(\cp(t_0))\\
+\hcom{r}{r'}{|F|}\,\tube{\psi \mapsto y.t}{t_0} &\jeq \bx(P(r'), Q) : \tm{|F|}
+\end{align*}
+No side condition.
+\src{theory-universe.md \S16.1, HU1}{universe.ts \code{hcomComposite}, chosen by kan.ts \code{hcomStep}, the arm at Neu}
+\end{rul}
+
+\begin{rul}{16-2}{16.2}{what $\forall x.\varphi$ means}
+\begin{gather*}
+\forall x.\top = \top \qquad \forall x.\bot = \bot \qquad \forall x.\alpha = \alpha \qquad \forall x.(\varphi \wedge \psi) = \forall x.\varphi \wedge \forall x.\psi \qquad \forall x.(\varphi \vee \psi) = \forall x.\varphi \vee \forall x.\psi\\
+\forall x.(\sigma = \sigma') = \top \text{ if } \sigma, \sigma' \text{ are one dimension}; \quad \sigma = \sigma' \text{ if } x \text{ occurs in neither}; \quad \bot \text{ if just one of them is } x
+\end{gather*}
+\src{theory-universe.md \S16.2}{universe.ts \code{forAll}}
+\diff{kernel computes where the theory is silent}{16.2}{$\forall x.\Ups_p = \Ups_p$}{%
+16.2 has no clause for a proposition symbol. The default arm of \code{forAll} returns a symbol unchanged.
+That is the right value, because $x$ cannot occur in a symbol; \texttt{theory-universe.md} records it
+itself. Evidence: universe.ts 151--174.}\label{diff:forall}
+\end{rul}
+
+\begin{rul}{hu2}{HU2}{$\cst{coe}$ at a composite}
+\begin{align*}
+N(w, z) &:= \coe{\sigma'(w)}{z}{B_w}\,(\coe{r}{w}{x.B(x)(\sigma'(x))}\,M) \quad \text{under } \forall x.\varphi\\
+O(z) &:= \hcom{\sigma'(r)}{z}{A(r)}\,\tube{\varphi(r) \mapsto v.\,\coe{v}{\sigma(r)}{B_r}\,(\coe{\sigma'(r)}{v}{B_r}\,M)}{(\cp(M))}\\
+P &:= \com{r}{r'}{x.A(x)}\,\tube{\forall x.\varphi \mapsto x.\,N(x, \sigma(x)) \mid \forall x.(\sigma = \sigma') \mapsto x.\,\coe{r}{x}{x.A(x)}\,M}{(O(\sigma(r)))}\\
+Q(z) &:= \com{\sigma(r')}{z}{B_{r'}}\,\tube{\forall x.\varphi \mapsto v.\,N(r', v) \mid r = r' \mapsto v.\,\coe{\sigma'(r')}{v}{B_{r'}}\,M}{P} \quad \text{under } \varphi(r')\\
+H &:= \hcom{\sigma(r')}{\sigma'(r')}{A(r')}\,\tube{\varphi(r') \mapsto v.\,\coe{v}{\sigma(r')}{B_{r'}}\,Q(v) \mid r = r' \mapsto v.\,O(v)}{P}\\
+\coe{r}{r'}{x.|F(x)|}\,M &\jeq \bx(Q(\sigma'(r')), H) : \tm{|F(r')|}
+\end{align*}
+for composite data $F(x) = (\sigma(x), \sigma'(x), \varphi(x), A(x), B(x))$ over $\Gamma, x : \I$ and $M : \tm{|F(r)|}$.
+The kernel writes it face by face, with one tube $\forall x.\varphi_k$ and one $Q_k$ for each tube of the composite;
+16.3 says that this form follows from HU2 by L2.
+\src{theory-universe.md \S16.3, HU2}{universe.ts \code{coeComposite}, \code{forAll}, \code{compositeAt}; chosen by kan.ts \code{coeStep}, the arm at Neu}
+\end{rul}
+
+\begin{rul}{16-3}{16.3}{HU2 face by face}
+\[ \text{with several tubes } \varphi_1, \dots, \varphi_n \text{ in } F, \text{ HU2's tubes on } \forall x.\varphi \text{ and its } Q \text{ split into one for each } \varphi_k \text{ (by L2).} \]
+\src{theory-universe.md \S16.3}{universe.ts \code{coeComposite}, \code{forAll}, \code{compositeAt}; subst.ts \code{dimSubst}}
+\end{rul}
+
+% ======================================================================
+\section{Higher inductive types: faces and boundary terms}\label{sec:hit}
+
+A face $\xi_h \mapsto m_h$ of the $j$-th constructor gives N4. Its term is a \emph{boundary term}. An
+\emph{external term} is a term over $\Sigma$ that mentions no recursive field; it may mention the parameters,
+the external fields, the variables bound by B4 and the dimensions in scope. $\Xi$ is the face's context
+$\bar p : \Gamma_P, \bar x : \Fl, \bar\imath : \I, [\xi_h]$, with what B4 and B5 bind on the way; $\Xi^{\mathsf e}$ is $\Xi$ without the
+recursive fields. A position $(\bar v : \Psi') \triangleright \tau \mathbin{@} \bar\delta$ stands for the type
+$\Pi^*(\bar v : \Psi'; X_\tau\,\bar p\,\bar\delta)$.
+
+\subsection{Faces}
+
+\begin{rul}{s6}{S6}{faces: their equations}
+\[ \xi_h \in \{\, i = 0,\ i = 1,\ i = i' \,\} \qquad i \ne i' \text{ dimensions of } \bar\imath \]
+No equation is given twice, in either orientation. A point constructor has no face.
+\src{theory-data.md \S17.2, S6}{boundary.ts \code{checkBoundary}, with \code{faceKey} (one key per face in either orientation; an end face and a diagonal never share one)}
+\end{rul}
+
+\begin{rul}{s7}{S7}{faces: the grammar}
+\[ \text{each } m_h \text{ is a boundary term of the constructor (B1 to B6), read at length } 0 \]
+\src{theory-data.md \S17.2, S7}{boundary.ts \code{Grammar}, \code{term}}
+\end{rul}
+
+\begin{rul}{s8}{S8}{faces: typed}
+\[ \bar p : \Gamma_P, \bar x : \Fl, \bar\imath : \I, [\xi_h] \vdash_j m_h \mathrel{::} \sigma \mathbin{@} \bar e \]
+by BT1 to BT6. It gives $m_h : \tml{\ell}{X_\sigma\,\bar p\,\bar e}$ over $\Sigma_{j-1}$.
+The kernel checks each face at the target under its equation with its ordinary checker, with the whole declaration
+installed (18.1). Where it accepts, it has decided the premises of BT1 to BT6 (\texttt{theory-data.md} \S17.4).
+\src{theory-data.md \S17.2, S8}{kernel.ts \code{checkFaces}: each face walked, then checked at the target under its equation by check.ts \code{check}}
+\end{rul}
+
+\begin{rul}{s9}{S9}{faces: they agree}
+\[ \bar p : \Gamma_P, \bar x : \Fl, \bar\imath : \I, [\xi_h \wedge \xi_g] \vdash_{\Sigma_{j-1}} m_h \jeq m_g : \tml{\ell}{X_\sigma\,\bar p\,\bar e} \qquad \text{for each } h, g \]
+\src{theory-data.md \S17.2, S9}{check.ts \code{agreement}}
+\end{rul}
+
+\subsection{Boundary terms}
+
+Each boundary term is read at a \emph{length}: the number of arguments it still takes. A face's term, the cap and
+each tube of B5, and the argument of B6 are read at 0. B2, B3, B5 and B6 stand at 0 only. Nothing else is a boundary
+term: no eliminator, no $\cst{coe}$, no defined function, no later constructor and not the constructor itself.
+
+\begin{rul}{b1}{B1}{a recursive field, applied}
+\[ x\,\bar a \qquad x \text{ a recursive field, } \bar a \text{ external, no more than } x \text{ has infinitary domains} \]
+At length $n$, $x$ has $n + |\bar a|$ infinitary domains.
+\src{theory-data.md \S17.3, B1}{boundary.ts \code{Grammar}, \code{term}, with \code{external}, \code{mentions}}
+\end{rul}
+
+\begin{rul}{b2}{B2}{an earlier point constructor}
+\[ c'(\bar p; \bar a) \qquad c' \text{ an earlier point constructor, at the declaration's own } \bar u \text{ and } \bar p \]
+At an external field of $c'$ an external term; at a recursive field with $n$ infinitary domains a boundary term at length $n$.
+\src{theory-data.md \S17.3, B2}{boundary.ts \code{Grammar}, \code{term}, with \code{earlier}, \code{external}}
+\end{rul}
+
+\begin{rul}{b3}{B3}{an earlier path constructor}
+\[ c'(\bar p)(\bar a)(\bar r) \qquad c' \text{ an earlier path constructor, fully applied; each } r \in \{0, 1\} \text{ or a dimension in scope} \]
+\src{theory-data.md \S17.3, B3}{boundary.ts \code{Grammar}, \code{term}, with \code{earlier}, \code{isDim}, \code{dims}}
+\end{rul}
+
+\begin{rul}{b4}{B4}{a $\lambda$}
+\[ \lam(v \mapsto m) \qquad \text{at length } n + 1, \text{ with } m \text{ a boundary term at length } n \]
+On raw text it is $\lambda x.\,m$ alone.
+\src{theory-data.md \S17.3, B4}{boundary.ts \code{Grammar}, \code{term}}
+\end{rul}
+
+\begin{rul}{b5}{B5}{a composite at a sort}
+\[ \hcom{r'}{s'}{X_\tau\,\bar p\,\bar\delta}\,\langle \psi_1 \mapsto y.\,m'_1 \mid \psi_2 \mapsto y.\,m'_2 \mid \dots \rangle(m) \]
+with any number of tubes; $m$ and each $m'$ boundary terms; $\bar\delta$ external, as many as $\Delta_\tau$ is long;
+$r', s' \in \{0, 1\}$ or dimensions in scope; each $\psi$ built from $\top$, $\wedge$, $\vee$ and equations between
+such, external, with no proposition symbol. The tubes are a list, not a split: a tube on a $\psi$ with several
+disjuncts counts as one tube for each. A tube that cannot hold may be written; nothing is typed in it.
+\src{theory-data.md \S17.3, B5}{boundary.ts \code{Grammar}, \code{term}, with \code{sortAt}, \code{tubeCof}, \code{external}}
+\end{rul}
+
+\begin{rul}{b6}{B6}{a formal coercion at a sort}
+\[ \fcoe{r'}{s'}{z.\,X_\tau\,\bar p\,\bar\delta(z)}(m) \qquad \Delta_\tau \text{ not empty; } \bar\delta \text{ external; } r', s' \text{ as in B5} \]
+\src{theory-data.md \S17.3, B6}{boundary.ts \code{Grammar}, \code{term}, with \code{sortAt}, \code{external}}
+\end{rul}
+
+\subsection{Boundary terms, typed}
+
+The judgment $\Xi \vdash_j m \mathrel{::} (\bar v : \Psi') \triangleright \tau \mathbin{@} \bar\delta$ says that $m$ is a boundary term of
+the $j$-th constructor at that position. Every premise that is not the judgment itself is judged over $\Sigma$ in
+$\Xi^{\mathsf e}$, but H1's two in BT5. The kernel decides the premises by its ordinary checker: a point constructor is
+checked against the sort and indices asked (\code{checkCon}); a field applied, a path constructor, an $\cst{hcom}$ and an
+$\cst{fcoe}$ are inferred and compared by \code{convTy}, which compares sort, parameters and indices one by one at two
+data formers, and domains then codomains at two $\Pi$ types; a $\lambda$ goes by \code{checkLam}.
+
+\begin{rul}{bt1}{BT1}{a recursive field, applied}
+\[ \inferrule{\Xi^{\mathsf e} \vdash_\Sigma \bar a : \Psi_{\le k} \\ \Xi^{\mathsf e} \vdash_\Sigma \Psi_{>k}[\bar a] \jeq \Psi' \tele \\ \Xi^{\mathsf e}, \bar v : \Psi' \vdash_\Sigma \bar e'[\bar a, \bar v] \jeq \bar\delta : \Delta_\tau[\bar p]}{\Xi \vdash_j x\,\bar a \mathrel{::} (\bar v : \Psi') \triangleright \tau \mathbin{@} \bar\delta} \]
+for $\cst{rec}\,(x : (\bar w : \Psi) \to X_\tau\,\bar e')$ a field of $\Phi$ and $\bar a$ of length $k$.
+\src{theory-data.md \S17.4, BT1}{kernel.ts \code{checkFaces}; check.ts \code{check}, \code{infer}; conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{bt2}{BT2}{an earlier point constructor}
+\[ \inferrule{\Xi^{\mathsf e} \vdash_\Sigma a : \tm{A'[\bar p, \bar a^{\mathsf e}]} \ \text{(external field)} \\ \Xi \vdash_j a \mathrel{::} (\bar w : \Psi''[\bar p, \bar a^{\mathsf e}]) \triangleright \tau'' \mathbin{@} \bar e''[\bar p, \bar a^{\mathsf e}, \bar w] \ \text{(recursive field)} \\ \Xi^{\mathsf e} \vdash_\Sigma \bar e_{c'}[\bar p, \bar a^{\mathsf e}] \jeq \bar\delta : \Delta_\tau[\bar p]}{\Xi \vdash_j c'(\bar p; \bar a) \mathrel{::} \tau \mathbin{@} \bar\delta} \]
+$\bar a^{\mathsf e}$ is the arguments at the external fields of $c'$.
+\src{theory-data.md \S17.4, BT2}{kernel.ts \code{checkFaces}; check.ts \code{checkCon}}
+\end{rul}
+
+\begin{rul}{bt3}{BT3}{an earlier path constructor}
+\[ \inferrule{\text{BT2's three premises} \\ |\bar r| = |\bar\imath'|}{\Xi \vdash_j c'(\bar p)(\bar a)(\bar r) \mathrel{::} \tau \mathbin{@} \bar\delta} \]
+\src{theory-data.md \S17.4, BT3}{kernel.ts \code{checkFaces}; check.ts \code{infer}, the arm at a path constructor; conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{bt4}{BT4}{a $\lambda$}
+\[ \inferrule{\Xi, v : A \vdash_j m \mathrel{::} (\bar v : \Psi') \triangleright \tau \mathbin{@} \bar\delta}{\Xi \vdash_j \lam(v \mapsto m) \mathrel{::} (v : A, \bar v : \Psi') \triangleright \tau \mathbin{@} \bar\delta} \]
+\src{theory-data.md \S17.4, BT4}{kernel.ts \code{checkFaces}; check.ts \code{checkLam}}
+\end{rul}
+
+\begin{rul}{bt5}{BT5}{a composite}
+\[ \inferrule{\Xi^{\mathsf e} \vdash_\Sigma \bar\delta' \jeq \bar\delta : \Delta_\tau[\bar p] \\ \Xi \vdash_j m \mathrel{::} \tau \mathbin{@} \bar\delta' \\ \Xi, y : \I, [\psi_g] \vdash_j m'_g \mathrel{::} \tau \mathbin{@} \bar\delta' \\\\ \Xi, [\psi_g] \vdash_{\Sigma_{j-1}} m'_g\sub{r'}{y} \jeq m \\ \Xi, y : \I, [\psi_g \wedge \psi_{g'}] \vdash_{\Sigma_{j-1}} m'_g \jeq m'_{g'}}{\Xi \vdash_j \hcom{r'}{s'}{X_\tau\,\bar p\,\bar\delta'}\,\tube{\psi_g \mapsto y.\,m'_g}{m} \mathrel{::} \tau \mathbin{@} \bar\delta} \]
+\src{theory-data.md \S17.4, BT5}{kernel.ts \code{checkFaces}; check.ts \code{inferHCom}; conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{bt6}{BT6}{a formal coercion}
+\[ \inferrule{\Xi^{\mathsf e}, z : \I \vdash_\Sigma \bar\delta'(z) : \Delta_\tau[\bar p] \\ \Xi \vdash_j m \mathrel{::} \tau \mathbin{@} \bar\delta'(r') \\ \Xi^{\mathsf e} \vdash_\Sigma \bar\delta'(s') \jeq \bar\delta : \Delta_\tau[\bar p]}{\Xi \vdash_j \fcoe{r'}{s'}{z.\,X_\tau\,\bar p\,\bar\delta'(z)}(m) \mathrel{::} \tau \mathbin{@} \bar\delta} \]
+\src{theory-data.md \S17.4, BT6}{kernel.ts \code{checkFaces}; check.ts \code{inferCoe}; conv.ts \code{convTy}}
+\end{rul}
+
+\subsection{The dependent reading of a boundary term}
+
+$m^{\mathsf D}$ is defined by recursion on the grammar, over $\bar p$, $\bar P$, the earlier methods, $\bar x^+$, $\bar\imath$ and
+the variables that B4 to B6 bind. If $\Xi \vdash_j m \mathrel{::} (\bar v : \Psi') \triangleright \tau \mathbin{@} \bar\delta$, then
+$m^{\mathsf D} : \tm{\Pi^*(\bar v : \Psi'; P_\tau\,\bar\delta\,(m\,\bar v))}$ (K7). It gives the faces of $\cst{Meth}_c$ (19.1).
+
+\begin{rul}{b1d}{B1$^{\mathsf D}$}{a recursive field}
+\[ (x\,\bar a)^{\mathsf D} := x^{\mathsf D}\,\bar a \]
+\src{theory-data.md \S19.2, B1}{data.ts \code{depRead}}
+\end{rul}
+
+\begin{rul}{b2d}{B2$^{\mathsf D}$}{an earlier point constructor}
+\[ c'(\bar p; \bar a)^{\mathsf D} := q_{c'}\,\bar a^+ \]
+where $\bar a^+$ is $\bar a$ with the dependent reading of each argument at a recursive field directly after it.
+\src{theory-data.md \S19.2, B2}{data.ts \code{depRead}}
+\end{rul}
+
+\begin{rul}{b3d}{B3$^{\mathsf D}$}{an earlier path constructor}
+\[ c'(\bar p)(\bar a)(\bar r)^{\mathsf D} := (q_{c'}\,\bar a^+) \eat \bar r \]
+one application (P4's $\eapp$, through $\outs$) at all the dimensions.
+\src{theory-data.md \S19.2, B3}{data.ts \code{depRead}}
+\end{rul}
+
+\begin{rul}{b4d}{B4$^{\mathsf D}$}{a $\lambda$}
+\[ \lam(v \mapsto m)^{\mathsf D} := \lam(v \mapsto m^{\mathsf D}) \]
+\src{theory-data.md \S19.2, B4}{data.ts \code{depRead}}
+\end{rul}
+
+\begin{rul}{b5d}{B5$^{\mathsf D}$}{a composite}
+\[ (\hcom{r'}{s'}{X_\tau\,\bar p\,\bar\delta}\,\tube{\psi_g \mapsto y.\,m'_g}{m})^{\mathsf D} := \com{r'}{s'}{w.\,P_\tau\,\bar\delta\,(\hcom{r'}{w}{X_\tau\,\bar p\,\bar\delta}\,\tube{\psi_g \mapsto y.\,m'_g}{m})}\,\tube{\psi_g \mapsto y.\,m'^{\mathsf D}_g}{m^{\mathsf D}} \]
+tube by tube: $\cst{com}$ in the motive along the composite's own filler.
+\src{theory-data.md \S19.2, B5}{data.ts \code{depRead}, with \code{motiveAt}}
+\end{rul}
+
+\begin{rul}{b6d}{B6$^{\mathsf D}$}{a formal coercion}
+\[ (\fcoe{r'}{s'}{z.\,X_\tau\,\bar p\,\bar\delta(z)}(m))^{\mathsf D} := \coe{r'}{s'}{w.\,P_\tau\,\bar\delta(w)\,(\fcoe{r'}{w}{z.\,X_\tau\,\bar p\,\bar\delta(z)}(m))}(m^{\mathsf D}) \]
+$\cst{coe}$ in the motive along the coercion's own filler.
+\src{theory-data.md \S19.2, B6}{data.ts \code{depRead}, with \code{motiveAt}}
+\end{rul}
+
+% ======================================================================
+\section{Built-in definitions}\label{sec:builtin}
+
+The kernel installs three definitions before any text, each at one level parameter $\ell$; no text may declare their
+names. They unfold like any definition ($\Delta$1). $(a : A) \times T$ is the record $\Rec(0 : A, 1 : T)$, and
+$\cst{Path}(B; x, y)$ is the extension type $\Ext(i \mapsto B; i = 0 \mapsto x, i = 1 \mapsto y)$.
+
+\begin{rul}{eq1}{EQ1}{$\cst{Fiber}$}
+\begin{align*}
+\cst{Fiber}\{\ell\} &: \tml{\ell+1}{\Pi(\Type{\ell}, A \mapsto \Pi(\Type{\ell}, B \mapsto \Pi(A \to B, f \mapsto \Pi(B, b \mapsto \Type{\ell})))))}\\
+\cst{Fiber}\{\ell\} &:= \lam(A \mapsto \lam(B \mapsto \lam(f \mapsto \lam(b \mapsto (a : A) \times \cst{Path}(B; f(a), b)))))
+\end{align*}
+\src{theory-universe.md \S15.1, EQ1}{prelude.ts \code{PRELUDE}, \code{installPrelude}; the fiber again in universe.ts \code{coeV}}
+\end{rul}
+
+\begin{rul}{eq2}{EQ2}{$\cst{IsContr}$}
+\begin{align*}
+\cst{IsContr}\{\ell\} &: \tml{\ell+1}{\Pi(\Type{\ell}, C \mapsto \Type{\ell})}\\
+\cst{IsContr}\{\ell\} &:= \lam(C \mapsto (c : C) \times \Pi(C, c' \mapsto \cst{Path}(C; c', c)))
+\end{align*}
+The contraction goes to the center (D17).
+\src{theory-universe.md \S15.1, EQ2}{prelude.ts \code{PRELUDE}, \code{installPrelude}}
+\end{rul}
+
+\begin{rul}{eq3}{EQ3}{$\cst{Equiv}$}
+\begin{align*}
+\cst{Equiv}\{\ell\} &: \tml{\ell+1}{\Pi(\Type{\ell}, A \mapsto \Pi(\Type{\ell}, B \mapsto \Type{\ell}))}\\
+\cst{Equiv}\{\ell\} &:= \lam(A \mapsto \lam(B \mapsto (f : A \to B) \times \Pi(B, b \mapsto \cst{IsContr}\{\ell\}(\cst{Fiber}\{\ell\}(A)(B)(f)(b)))))
+\end{align*}
+The kernel compares the equivalences of two V types at $\cst{Equiv}\{0\}$ (K5).
+\src{theory-universe.md \S15.1, EQ3}{prelude.ts \code{PRELUDE}, \code{installPrelude}}
+\end{rul}
+
+% ======================================================================
+\section{How a raw term is read}\label{sec:reading}
+
+The kernel does not build annotated terms. A raw term that the checker accepts determines an annotated term: its
+\emph{reading}. The reading is a partial function of a conjunctive context, a raw term and a mode. Below,
+$\Gamma \vdash M \leadsto t \Leftarrow J$ says that $M$ is checked at $J$ and read as $t$; $\Gamma \vdash M \leadsto t \Rightarrow J$
+says that it infers $J$; $\Gamma \vdash K \leadsto J \form$ says that $K$ is read as a form.
+
+\begin{rul}{9-1}{9.1}{the modes of the reading}
+\[ \begin{array}{lll}
+\text{mode} & \text{kernel} & \text{gives}\\\hline
+K \form & \code{sortOf} & \text{a form } J \text{, or one of } \I, \F, [\varphi]\\
+t \Leftarrow J & \code{check} & \text{an element of } J\\
+t \Rightarrow & \code{infer} & \text{an element and its form}\\
+r : \I,\ \varphi : \F & & \text{themselves: dimensions and cofibrations are read as written}
+\end{array} \]
+\src{theory.md \S9.1}{check.ts \code{sortOf}, \code{check}, \code{infer}}
+\end{rul}
+
+\begin{rul}{r1}{R1}{reading: which function space}
+\begin{mathpar}
+\inferrule{\Gamma \vdash A \leadsto \tm{A'} \form \\ \Gamma, x : \tm{A'} \vdash B \leadsto \tm{B'} \form}{\Gamma \vdash (x : A) \to B \leadsto \tm{\Pi(A', x \mapsto B')} \form}
+\and
+\inferrule{\Gamma \vdash A \leadsto J \form \\ \Gamma, x : J \vdash B \leadsto J' \form \\ \text{not both are } \cst{tm} \text{ of a type}}{\Gamma \vdash (x : A) \to B \leadsto \prd{x}{J}{J'} \form}
+\end{mathpar}
+The second is the product J2, J3, J4 or J5 that the domain calls for. A raw $\lambda$ or application is read as
+the constant ($\lam$, $\app$) or as the framework's own, by the form it is checked at or infers. So no raw term is
+read as $\prd{x}{\tm{A}}{\tm{B}}$ standing alone.
+\src{theory.md \S9.1, R1}{check.ts \code{infer}, the arm at Pi; \code{sortOf}, \code{piSort}}
+\end{rul}
+
+\begin{rul}{r2}{R2}{reading: $\cst{tm}$}
+\[ \inferrule{K \text{ is no form former by its shape} \\ \Gamma \vdash K \leadsto A \Rightarrow \tp{\ell}}{\Gamma \vdash K \leadsto \tml{\ell}{A} \form} \]
+\src{theory.md \S9.1, R2}{check.ts \code{sortOf}; two types are compared as types by conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{r3}{R3}{reading: hypotheses, one visit per disjunct}
+\[ \inferrule{c_1, \dots, c_n \text{ the disjuncts of } \varphi \text{ relative to } \Gamma \\ \Gamma, [c_k] \vdash M \leadsto M_k \Leftarrow J \quad (k = 1, \dots, n)}{\Gamma, [\varphi] \vdash M \leadsto [c_1 \mapsto M_1 \mid \dots \mid c_n \mapsto M_n] \Leftarrow J} \]
+at the nine binders of a hypothesis: $\lambda[\varphi].$; the codomain of $[\varphi] \to$; a component of a system; a tube of
+$\cst{hcom}$; the boundary of a subtype; $A$, $e$ and $u$ of $\Vt$, $\vin$, $\vproj$ under $r = 0$; the sides of $\bx$ and the
+tubes that $\bx$ and $\cp$ carry; the faces of an extension type; a constructor's face. The reading is a split of
+elements (L2), of types (L5) or of forms (X1). With $n = 0$ there is no visit: the raw body is read as $[]$ (a dead
+position). The kernel visits fewer: if $\Gamma$ entails a disjunct, it makes one visit in $\Gamma$; it drops a disjunct
+that entails another (only in lists of at most 64 clauses, as AnTT's kernel does, \code{SUBSUME\_MOST}). It also drops
+one that entails another through a symbol's bound (C10), which AnTT's does not. The kept disjuncts still cover
+$\varphi$, and what holds in a branch holds in each stronger one, so the verdict is the same.
+\src{theory.md \S9.1, R3}{cof.ts \code{clauses}, and the loops over them: check.ts \code{under}, conv.ts \code{underCof}}
+\end{rul}
+
+\begin{rul}{r4}{R4}{reading: dropped parameters}
+The parameters not kept in a raw term are taken from the form the term is checked at (introductions: $\lam$,
+$\rec$, $\elam$, $\ins$, a point constructor's levels and parameters, a split's form), or from the inferred form of
+the head (eliminations: $\app$, projection, $\eapp$, $\outs$). The form, brought to a head former, must determine
+them (K0). Introductions are read in the mode $t \Leftarrow J$ alone, and $\vin$ and $\bx$ too. So
+$(\lambda x.\,x)\,a$ is refused (CannotInfer); under $\The$ nothing is lost.
+\src{theory.md \S9.1, R4}{check.ts \code{sortOf}, \code{check}, \code{infer}; Lam, Rec and Con are never inferred (CannotInfer)}
+\end{rul}
+
+\begin{rul}{r5}{R5}{reading: extents at constants}
+\[ \raw{coe}\ \dots \leadsto \outs(\cst{coe}\dots) \qquad \text{and likewise at } \cst{hcom}, \eapp, \Vt, \vin, \vproj, \text{the composite}, \bx, \cp \]
+These constants land in extents and are always fully applied in a raw term; the raw term is read as $\outs$ of the
+result. Where a constant takes an element of an extent (the body of $\elam$, $\vin$'s $v$, $\bx$'s cap element), the
+raw term writes the plain element, read as $\ins$ of it. A raw reference to a sealed constant is read as
+$\outs$ of $\Delta$6's constant. So the boundary equations hold of the raw term definitionally.
+\src{theory.md \S9.1, R5}{check.ts \code{sortOf}, \code{check}, \code{infer}}
+\end{rul}
+
+\begin{rul}{r6}{R6}{reading: levels}
+Levels are recomputed by inference wherever a rule compares them. The raw term keeps them only in $\Type{\ell}$ and in
+the level arguments of declared constants.
+\src{theory.md \S9.1, R6}{check.ts \code{sortOf}; conv.ts \code{convTy}}
+\end{rul}
+
+\begin{rul}{r7}{R7}{reading: $\Let$, $\The$, a defined constant}
+\[ \raw{let}\ x : J = t\ \raw{in}\ u \leadsto \Let\ x : J' = t'\ \cst{in}\ u' \qquad \raw{the}\ J\ t \leadsto \The\ J'\ t' \qquad f\{\bar\ell\} \leadsto f\{\bar\ell\} \]
+They are kept in the reading, as $\Delta$1's and $\Delta$2's forms; the theory equates them with what they abbreviate.
+\src{theory.md \S9.1, R7}{eval.ts \code{evaluate}, the arms at Let and The}
+\end{rul}
+
+\begin{rul}{9-2}{9.2}{every raw form}
+\[ \begin{array}{ll}
+\raw{Var} & \text{a variable (J0)}\\
+\raw{Def}, \raw{Let}, \raw{The} & \Delta1 \text{ (a sealed constant: R5)}, \Delta2\\
+\raw{Type} & \text{T4}\\
+\raw{Pi} & \text{R1}\\
+\raw{Lam}, \raw{ILam}, \raw{CLam}, \raw{LamP} & \text{abstraction at J2 or } \lam\text{; at J3; at J4; at J5}\\
+\raw{App} & \text{the framework's application at J2 to J5, after } \app \text{ at a type}\\
+\raw{RecTy}, \raw{Rec}, \raw{Proj}, \raw{RecordTy} & \text{P3}, \Delta4\\
+\raw{DataTy}, \raw{Con}, \raw{PathCon}, \raw{Elim} & \Delta3;\ \text{R8, R9}\\
+\raw{IType}, \raw{I0}, \raw{I1};\ \raw{Cof}\dots;\ \raw{CofSym};\ \raw{PrfType}, \raw{Prf} & \text{I1; C1 to C8; C9; C1 and } \pfs\\
+\raw{Ext}, \raw{ExtLam}, \raw{ExtApp};\ \raw{SubTy}, \raw{InS}, \raw{OutS};\ \raw{Sys} & \text{P4, R5; J6; a split (L2, L5, X1)}\\
+\raw{Coe}, \raw{HCom};\ \raw{FCoe}, \raw{TCoe} & \text{H4, R5 (and P7's former); N5, N6, R11, R12}\\
+\raw{V}, \raw{VIn}, \raw{VProj}, \raw{Box}, \raw{Cap} & \text{P6, P7}\\
+\raw{Meta} & \text{not in the theory: every door refuses it (MetaInKernel)}
+\end{array} \]
+\src{theory.md \S9.2}{term.ts \code{Term}; walk.ts \code{walk}, which refuses a metavariable (MetaInKernel)}
+\end{rul}
+
+\begin{rul}{9-3}{9.3}{the erasure}
+$\Gamma \vdash t \rightsquigarrow M$: the annotated term $t$ erases to the raw term $M$ by these steps: drop $\cst{tm}$,
+$\lam$, $\app$; drop every parameter not kept; drop the $\outs$ and $\ins$ of R5; write the framework's abstractions
+and applications as raw $\lambda$s and application, and drop the abstraction over a proof at the binders where the raw
+term has none; replace a split directly under a binder of $[\varphi]$, over the disjuncts $c_1, \dots, c_n$ ($n \ge 1$),
+by any raw $M$ such that each component erases to $M$ in $\Gamma, [c_k]$; replace the split of no components, where
+$\varphi$ has no disjunct, by any raw term of the class that the place asks for. The relation is many-to-many. The
+claim is that the reading of an accepted raw term erases to it (K6).
+\src{theory.md \S9.3}{no code: a relation between the theory and raw terms}
+\end{rul}
+
+\begin{rul}{9-4}{9.4}{what the kernel stores, recomputes, forgets}
+\[ \begin{array}{ll}
+\text{which function space; } \cst{tm}; \lam, \app & \text{forgotten; recomputed by R1, R2}\\
+\text{the splits that a disjunctive hypothesis forces} & \text{forgotten where the disjuncts share one raw text (R3)}\\
+\text{whether a form is } \cst{tm} \text{ of a type} & \text{recomputed by } \code{sortOf} \text{ whenever a rule asks}\\
+\text{the level of a type} & \text{kept only in } \Type{\ell} \text{ and level arguments (R6)}\\
+\text{the parameters of introductions and eliminations} & \text{forgotten where not kept (R4)}\\
+\text{the type data of } \vin, \vproj, \bx, \cp & \text{stored}
+\end{array} \]
+\src{theory.md \S9.4}{check.ts \code{sortOf}; a variable carries its type in value.ts \code{Head}}
+\end{rul}
+
+\begin{rul}{scope}{scope}{scope and written levels}
+\[ \inferrule{\text{every variable index, definition, sort, record and level parameter of } M \text{ exists} \\ \text{every list of level arguments has the right length} \\ \text{every written level is in saturated normal form, its constant at most } 2^{24}}{M \text{ passes the walk}} \]
+A variable index is a whole number. In a level, each offset is at most the constant and the parameters increase.
+Anything else is refused (LevelTooLarge for a number, LevelScope for a parameter), because a constant of $-2^{60}$ is its
+own successor and gives $\Type{} : \Type{}$.
+\src{this repository: \texttt{docs/RULES.md}, ``Scope''}{walk.ts \code{walk}, \code{walkLevel}}
+\end{rul}
+
+\begin{rul}{steps}{steps}{a limit on work}
+\[ \inferrule{\text{a door takes more than } \code{stepLimit} \text{ steps}}{\text{its verdict is ResourceLimit, neither yes nor no}} \]
+The steps count the work on the clauses of a hypothesis too (each work item, choice and clause of cof.ts \code{split},
+and each test of \code{clauses}). A hypothesis with more than $2^{20}$ clauses, and a JavaScript stack overflow, also
+give ResourceLimit (D24).
+\src{this repository: \texttt{docs/RULES.md}, ``A limit on work''}{globals.ts \code{tick}; kernel.ts \code{door}; cof.ts \code{split}, \code{clauses}}
+\end{rul}
+
+% ======================================================================
+\section{What the reading rests on: claims}\label{sec:claims}
+
+These are statements about the kernel. AnTT proves none of them (\texttt{theory.md} \S11). ``Accepts'' means
+\code{sortOf}, \code{check} or \code{infer} succeeding. $\Gamma$ and $\Delta$ are conjunctive contexts.
+
+\begin{rul}{k0}{K0}{determinacy}
+The form at which a raw term is checked or inferred determines the dropped parameters. It comes to four things:
+(U) a neutral's form is unique up to conversion; (I) the formers are injective up to conversion ($\Pi$, records, $\Ext$,
+V, composites, the extent, the four products); (S) evaluation preserves typing; (E) the decided relation is an
+equivalence, stable under restriction. Stated, not argued.
+\src{theory.md \S10, K0}{no code: a claim about a kernel}
+\end{rul}
+
+\begin{rul}{k1}{K1}{conversion preserves the answer of $\code{sortOf}$}
+\[ \inferrule{\Gamma \vdash K \form \\ \Gamma \vdash K' \form \\ \Gamma \vdash K \jeq K' \text{ (the kernel's conversion)}}{\code{sortOf} \text{ calls both Kan at the same level, or neither}} \]
+Argued, with four steps owed. Tested by three generated families.
+\src{theory.md \S10, K1}{no code: a claim about a kernel}
+\end{rul}
+
+\begin{rul}{k2}{K2}{the answer is stable}
+If \code{sortOf} gives an answer for $K$ in $\Gamma$, and $\sigma : \Delta \to \Gamma$ is a substitution or restriction
+under which $K[\sigma]$ is still accepted, then it gives the same answer, with the level instantiated, for $K[\sigma]$ in
+$\Delta$. Argued; it leans on K11 and K0.
+\src{theory.md \S10, K2}{no code: a claim about a kernel}
+\end{rul}
+
+\begin{rul}{k3}{K3}{the reading commutes with restriction and substitution}
+The reading of $M$ in $\Gamma, [c]$, restricted to $\Gamma, [c \wedge c']$, equals the reading of $M$ in $\Gamma, [c \wedge c']$.
+For $\sigma : \Delta \to \Gamma$, the reading of $M[\sigma]$ in $\Delta$ equals the reading of $M$ in $\Gamma$, substituted. R3's
+overlaps need it. Stated.
+\src{theory.md \S10, K3}{no code: a claim about a kernel}
+\end{rul}
+
+\begin{rul}{k4}{K4}{the disjunction property}
+\[ \inferrule{\Gamma \text{ a consistent conjunction} \\ \Gamma \vdash \varphi \vee \psi \tru}{\Gamma \vdash \varphi \tru \ \text{ or } \ \Gamma \vdash \psi \tru} \]
+Covers and the evaluation of splits rest on it; a failure would cost completeness (a wrong no), not soundness. Argued.
+\src{theory.md \S10, K4}{no code: a claim about a kernel}
+\end{rul}
+
+\begin{rul}{k5}{K5}{conversion is the theory's equality}
+If the kernel's conversion accepts two accepted raw terms at a form, their readings are equal in the theory
+(soundness), and conversely (completeness), short of the resource limits. At one place the type that directs the
+comparison is the value of no accepted form: two V types' equivalences, compared at $\cst{Equiv}\{0\}$ whatever $\ell$.
+This kernel has a second such place (Difference~\ref{diff:hv3}). Stated.
+\src{theory.md \S10, K5}{no code: a claim about a kernel}
+\end{rul}
+
+\begin{rul}{k6}{K6}{the checker is sound for the reading}
+If the kernel accepts $t \Leftarrow K$ in $\Gamma$, then the reading of $t$ is defined, is a derivable element of the
+reading of $K$, and erases to $t$ (9.3); likewise for $K \form$ and $t \Rightarrow$. As worded no induction proves it: a
+proof wants (V1) a relation ``the value $v$ stands for $J$'', (V2) that evaluation respects it, and (V3) that it is
+functional up to $\jeq$ and Kan-ness. Stated.
+\src{theory.md \S10, K6}{no code: a claim about a kernel}
+\end{rul}
+
+\begin{rul}{k7}{K7}{the data schema is well formed}
+If $\Sigma$ is well formed and $\mathcal D$ satisfies S1 to S10, then every form in N1 to N7 is a form; $m^{\mathsf D}$ has
+the type 19.2 states; and the two sides of every equation of N4, E1 to E5 and G1 to G8 are elements of the form
+stated. Argued, after Cavallo and Harper; one lemma (that ${}^{\mathsf D}$ respects equality) is owed. This kernel does not
+check it per declaration (Difference~\ref{diff:s11}).
+\src{theory-data.md \S21.2, K7}{no code: this kernel does no self-check, and admits on S1 to S10}
+\end{rul}
+
+\begin{rul}{k8}{K8}{the data equations cohere}
+Where two rows speak of one term they agree: N4 with E2 (19.3); N4 with G8 (the right side of G8 at a face is
+$\cst{tcoe}$ of the face's term); H5 and the extents of N5 and N6 with each of G1, G4, G6, G7, G8, E3, E4; G3 with G6. G8
+excludes closed declarations because G3 would not agree with it. Argued.
+\src{theory-data.md \S21.2, K8}{no code: this kernel does no self-check, and admits on S1 to S10}
+\end{rul}
+
+\begin{rul}{k9}{K9}{determinacy at data types}
+\[ \inferrule{\Gamma \text{ consistent} \\ \Gamma \vdash X_\sigma\{\bar\ell\}\,\bar p\,\bar\delta \jeq X_\tau\{\bar\ell'\}\,\bar p'\,\bar\delta'}{\sigma = \tau \text{ of one declaration}, \quad \bar\ell = \bar\ell', \quad \bar p \jeq \bar p', \quad \bar\delta \jeq \bar\delta'} \]
+The same for a declared record's former. R9 and R4 need it. Not proved.
+\src{theory-data.md \S21.2, K9}{check.ts \code{checkCon}; two constructors: conv.ts \code{convHead}}
+\end{rul}
+
+\begin{rul}{k10}{K10}{what conversion and evaluation do not read}
+AnTT's kernel's conversion reads what two stuck $\vproj$ and two stuck $\cp$ carry ($A$, $B$, $e$; the cap type and
+the tubes), and the partial element that two stuck $\outs$ carry. It does not read the boundary that the frame of a
+stuck $\eat$ keeps, nor the levels and parameters that two path constructors carry. Evaluation does not read an
+eliminator's own indices at a point constructor, nor whether the constructor builds the eliminator's sort. All of
+this rests on (U), (E) and (I) of K0, and on K9: for accepted terms the carried data are determined by the
+principal's form.
+\src{theory-data.md \S21.2, K10}{conv.ts \code{convSpine}, \code{convFrame}}
+\diff{kernel reads less}{K10}{two stuck $\vproj$, $\cp$ or $\outs$ frames are compared without what they carry}{%
+\code{convFrame} compares two $\vproj$ frames by $r$ alone, two $\cp$ frames by $r$ and $s$ alone, and two $\outs$ frames
+by their tag alone; the frames carry $A$, $B$, $e$, the cap type, the tubes and the subtype, but conversion does not
+read them. AnTT's kernel reads them. Both rely on the argument of K10: equal principals have equal forms, by (U) and
+(E) of K0, so the carried data are equal. This kernel leans on it at three more frames. Evidence: conv.ts 452--457;
+value.ts 156--160; check.ts 734--757.}\label{diff:k10}
+\end{rul}
+
+\begin{rul}{k11}{K11}{evaluation commutes with restriction, up to conversion}
+For an accepted term, restricting its value from $\Gamma$ to $\Delta$ gives a value that conversion equates, in $\Delta$,
+with the value of the same term evaluated in $\Delta$. It is not the same value: a split evaluates to its first face
+that holds, so $[i = 0 \mapsto a \mid \top \mapsto b]$ is $b$ in $\Gamma$ and $a$ under $i = 0$; they are equal because L2
+compared the overlap. Argued; it leans on (E).
+\src{theory.md \S10, K11}{no code: a claim about a kernel}
+\end{rul}
+
+\begin{rul}{k12}{K12}{admission is sound for the reading}
+If the kernel admits a raw definition, data declaration or record declaration over $\Sigma$ by typing it, then its
+reading satisfies the premises of its row: $\Delta$1's, $\Delta$3a's (S1 to S10) or $\Delta$4a's. A definition cannot
+mention itself or a later one, by the order of installation. Stated.
+\src{theory.md \S10, K12}{no code: a claim about a kernel}
+\end{rul}
+
+% ======================================================================
+\section{The departures from Sterling's thesis}\label{sec:departures}
+
+AnTT lists 25 departures (D4 and D22 keep their rows but are no departures now). ``Whose word'' names the ruling,
+where there is one; ``ours'' means AnTT's authors chose it. Each row points to the rules above that carry it.
+
+\begin{rul}{d1}{D1}{a form may be given by cases}
+\dep{only elements of $\I$, $\F$, $[\varphi]$, $\tp{\alpha}$, $\tm{A}$ are given by cases.}{a form may be (X1). The kernel needs it: dead raw text is read as $[]$ where a form is expected, read-back writes a split codomain, and one raw text may be a type on one disjunct and not on another (R3).}{the overlap rule for systems of types: ruled. The extension to forms: ours.}
+\src{theory.md \S12, D1}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d2}{D2}{any context}
+\dep{its theorems are about atomic contexts ($\mathbb 1$, $\Gamma.A$, $\Gamma.\I$).}{a variable may have any form of \S6, or be a cofibration or a proof (J0).}{ruled: cooltt's full logic, with partial types, subtypes and $\vee$.}
+\src{theory.md \S12, D2}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d3}{D3}{fewer forms}
+\dep{$\square$ has $1$, $\Sigma$, $=$, and products into any judgment; $\I$, $\F$, $[\varphi]$ are local.}{the forms of \S6 have no bare $1$, $\Sigma$ or $=$. Nothing maps into $\I$, $\F$ or $[\varphi]$. No term is a split of dimensions, cofibrations or proofs.}{ours, after cooltt's ``virtual types''.}
+\src{theory.md \S12, D3}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d4}{D4}{extents at any form (no departure)}
+\dep{extents at any judgment (F4).}{the same: J6 forms an extent at any form.}{ruled.}
+\src{theory.md \S12, D4}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d5}{D5}{non-cumulative levels}
+\dep{levels $\mathbb N \cup \{\diamond\}$; all parts of a former at one level; explicit injective lifts; $\cst{coe}$ and $\cst{hcom}$ at $\diamond$.}{no $\diamond$ and no lift. $\Pi$ and records sit at the $\sqcup$ of their parts. Each type is at exactly one level (T2, a claim). $\cst{coe}$ and $\cst{hcom}$ are at each $\ell$.}{ruled: universes stay non-cumulative.}
+\src{theory.md \S12, D5}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d6}{D6}{level expressions and parameters}
+\dep{levels are external numerals.}{level expressions, and prenex level parameters on declarations.}{ruled.}
+\src{theory.md \S12, D6}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d7}{D7}{the level of a declared type}
+\dep{its two parameterless types sit at every level, by lifts.}{a data type's or declared record's level is any upper bound of its parts' levels, in that one universe. All families of one declaration share a universe. No large indices.}{ours, not ruled on.}
+\src{theory.md \S12, D7}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d8}{D8}{lines (withdrawn)}
+\dep{$\prod_{i:\I} A(i)$ is the framework's only.}{withdrawn: $(i : \I) \to A$ is the form J3, as in the thesis (P2).}{ruled: lines are forms.}
+\src{theory.md \S12, D8}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d9}{D9}{extension types}
+\dep{$\cst{path}_\alpha$: one dimension, boundary $\partial i$.}{extension types (P4): $n \ge 1$ dimensions, faces over the bound dimensions alone, application to all dimensions at once. A face that can never hold is refused by the kernel, a discipline on raw terms (Difference~\ref{diff:p4f}).}{ruled: the $n$-ary extension type.}
+\src{theory.md \S12, D9}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d10}{D10}{records}
+\dep{binary $\Sigma$.}{records (P3): $n$-ary, named fields, possibly none; structural and declared.}{ruled.}
+\src{theory.md \S12, D10}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d11}{D11}{V types and composites}
+\dep{$\cst{glue}$, and $\cst{hcom}$ at $U_n$ defined from it.}{V types and formal composites (P6, P7). HV3's fillers are redtt's, not those printed in Angiuli's thesis.}{ruled: V types.}
+\src{theory.md \S12, D11}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d12}{D12}{a schema of data types}
+\dep{two inductive types, the booleans and the circle; no identity type with J.}{a schema ($\Delta$3): parameters, indices, recursive and infinitary fields, path constructors, several families; an identity family with exact J (E1).}{ruled. Several families: ours.}
+\src{theory.md \S12, D12}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d13}{D13}{$\forall$ is an operation}
+\dep{$\forall_\I$ is a constant.}{not a constant: HU2 uses the operation of 16.2 (see Difference~\ref{diff:forall}).}{ours.}
+\src{theory.md \S12, D13}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d14}{D14}{$\cst{hcom}$ under a constructor}
+\dep{$\cst{hcom}$ at $\cst{bool}$ and the circle has no equation beyond its boundary, and the eliminator computes on it.}{at a plain declaration $\cst{hcom}$ goes under a shared constructor, field by field (G1); stuck, the eliminator blocks on it. $\cst{fcoe}$ and $\cst{tcoe}$ exist at indexed families.}{under a shared constructor: ruled, and removable. Per-field marks: ours.}
+\src{theory.md \S12, D14}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d15}{D15}{any faces}
+\dep{$\cst{loop}$ has boundary $\partial i$.}{a constructor's boundary is any set of faces that agree where they overlap; each face is one equation over the constructor's own dimensions (S6, S9).}{ruled.}
+\src{theory.md \S12, D15}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d16}{D16}{formers and eliminators are constants at types}
+\dep{a motive is a framework family; $\cst{loop}$ and its method are framework lines into extents.}{type formers and eliminators are constants at iterated $\Pi$ types; a motive lands in $\Type{\kappa}$; a path constructor's method is an element of an extension type (N1, N7, 19.1).}{ours.}
+\src{theory.md \S12, D16}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d17}{D17}{the contraction goes to the center}
+\dep{$\cst{isContr}(A) = \Sigma(A, \lambda x.\,\Pi(A, \lambda y.\,x \sim y))$.}{$\cst{IsContr}\ C = (c : C) \times ((c' : C) \to \cst{Path}\ C\ c'\ c)$ (EQ2), an equivalent type.}{ours.}
+\src{theory.md \S12, D17}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d18}{D18}{definitions}
+\dep{definitions are the author's abbreviations in the framework.}{$\Delta$1, $\Delta$2: a definition may stand at any form of \S6.}{none named.}
+\src{theory.md \S12, D18}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d19}{D19}{admission on trust}
+\dep{(nothing).}{$\Delta$5: assumed definitions and holes, admission on trust, a body withheld and given later, native extensions. This kernel has only the first (Difference~\ref{diff:delta5}).}{ruled: holes, native extensions, no cache flag.}
+\src{theory.md \S12, D19}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d20}{D20}{cap and tubes apart}
+\dep{one partial element for cap and tube.}{cap and tubes apart; several faces (H1).}{ours.}
+\src{theory.md \S12, D20}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d21}{D21}{written proofs and projections}
+\dep{abstraction over a proof, application to one and the projection from an extent are silent.}{at a partial element and a user's subtype they are written ($\lambda[\varphi].$, $\pfs$, $\ins$, $\outs$); at the other binders of R3 and at the constants of R5 they are silent.}{ours.}
+\src{theory.md \S12, D21}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d22}{D22}{dead text (no departure)}
+\dep{under $\bot$ every element equals $[]$.}{the same on raw text: under hypotheses that cannot hold together, any raw term of its place's class is read as $[]$ (R3).}{ruled.}
+\src{theory.md \S12, D22}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d23}{D23}{$\top$ and $\bot$ are constants}
+\dep{$\top$ and $\bot$ are defined.}{they are raw constants; the atoms are equations of dimensions and cofibration variables.}{ours.}
+\src{theory.md \S12, D23}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d24}{D24}{a decided relation, up to limits}
+\dep{equality is the framework's.}{the kernel decides a relation that is meant to be it (K5), up to eight limits: steps; work that steps do not count; bytes of values held; entries of one table; the stack; ids; the store of raw terms; a refused allocation.}{none named.}
+\src{theory.md \S12, D24}{kernel.ts \code{Kernel} (the option \code{stepLimit}); globals.ts \code{tick}; cof.ts \code{clauses}, \code{split}}
+\diff{other}{D24}{three limits in place of eight; no bound on memory}{%
+This kernel has three limits: the step limit (\code{stepLimit}, default $5 \times 10^7$, which since commit f0e26b3 also
+counts the work on a hypothesis's clauses), at most $2^{20}$ clauses of one hypothesis (as AnTT's \code{Limit::Rows}), and
+the JavaScript stack (a RangeError becomes ResourceLimit). It has no bound on the bytes of values held, on the
+entries of a table or on the store of raw terms, so a door can run out of memory before a limit stops it. Each
+limit gives ResourceLimit, never a wrong verdict. Evidence: globals.ts 139--154; kernel.ts 93--96, 300--311;
+cof.ts 161--171.}
+\end{rul}
+
+\begin{rul}{d25}{D25}{proposition symbols and sealing}
+\dep{no constant of $\F$ but the connectives; no means to keep a definition from unfolding.}{C9, C10, $\Delta$6, $\Delta$7: proposition symbols with their order, and sealed constants at an extent whose face is a conjunction of them.}{the approach: ruled. How it is cut to AnTT: ours.}
+\src{theory.md \S12, D25}{at the rows that it names}
+\end{rul}
+
+\begin{rul}{d26}{D26}{$\eta$ at an empty type}
+\dep{no $\eta$ at an inductive type.}{$\eta$ at a declaration with no constructor and no index (E5).}{ruled.}
+\src{theory.md \S12, D26}{at the rows that it names}
+\end{rul}
+
+% ======================================================================
+\appendix
+\section{Every difference between the theory and the kernel}\label{app:diff}
+
+Each row is a red note above, under the rule that it names. The kinds:
+\begin{itemize}
+\item \emph{kernel stricter}: the kernel refuses some terms that the theory types;
+\item \emph{not implemented}: the theory has a rule or a check that this kernel does not have;
+\item \emph{computes differently}: the kernel's right side differs from the theory's, but is equal to it;
+\item \emph{kernel computes where the theory is silent}: the kernel has an equation at a case that the theory does not state;
+\item \emph{kernel reads less}: conversion compares fewer parts than the theory's congruence, and leans on a claim;
+\item \emph{other}: a limit of the implementation.
+\end{itemize}
+By the argument in each note, no difference makes the kernel accept a term that the theory refuses; the
+argument for Difference~\ref{diff:k10} rests on K0, which AnTT states but does not prove.
+Evidence names lines of \texttt{src/kernel} at commit f0e26b3.
+
+{\small
+\begin{longtable}{@{}r p{2.6cm} p{3.4cm} p{8.6cm}@{}}
+\toprule
+no. & rule & kind & what differs\\
+\midrule
+\endhead
+\difftable
+\bottomrule
+\end{longtable}}
+
+\end{document}
