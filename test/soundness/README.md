@@ -62,4 +62,4 @@ bun test test/soundness/repro.test.ts test/soundness/fuzz test/soundness/laws   
 | F1: a diagonal face and an end face had one key | `DiagonalFaceKeyedAsAnEndpoint` | fixed in 42c3e64 |
 | F2: two different Church numerals take more than 200,000,000 steps to tell apart (AnTT: 40 ms) | `ChurchThousandAgainstTenThousand` | fixed in e905fa8 (speed; the kernel never accepted it) |
 | F3: η at a V type or a composite met a vin or a box made at the generic dimension | `VinComparedUnderItsFace*`, `BoxComparedUnderItsTubeApplied` | fixed in 515a672 |
-| F5: coe at an extension type took tube k's body from face k of another spelling of the type (a WRONG YES) | `ACoercionAlongAReorderedExtensionLine` (refuse), `…Twin`, `ACoercionAlongASplitExtensionLine` (accept) | open |
+| F5: coe at an extension type took tube k's body from face k of another spelling of the type (a WRONG YES) | `ACoercionAlongAReorderedExtensionLine` (refuse), `…Twin`, `ACoercionAlongASplitExtensionLine` (accept); a closed proof of Empty: `TrueIsFalseByAReorderedExtensionLine` (refuse), `…Twin` (accept) | open |

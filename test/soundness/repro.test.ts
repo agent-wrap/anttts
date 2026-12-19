@@ -69,4 +69,17 @@ describe("reproducers", () => {
       expect(out.v).toBe("accept");
     });
   }
+
+  // F5, the strongest form: a closed proof of Empty (no parameters, no axioms). AnTT refuses
+  // `retype` with TypeMismatch and accepts the twin, which has everything before it.
+  test.skip("F5: a closed proof of Empty through a reordered extension line is refused (open: WRONG YES)", () => {
+    const out = runTs(repro("TrueIsFalseByAReorderedExtensionLine.core.antt"), STEPS);
+    expect(out.v).toBe("reject");
+    expect(out.kind).toBe("TypeMismatch");
+  });
+
+  test.skip("F5: TrueIsFalseByAReorderedExtensionLineTwin is accepted (open)", () => {
+    const out = runTs(repro("TrueIsFalseByAReorderedExtensionLineTwin.core.antt"), STEPS);
+    expect(out.v).toBe("accept");
+  });
 });

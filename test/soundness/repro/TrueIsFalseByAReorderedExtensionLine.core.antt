@@ -1,0 +1,157 @@
+-- expect: reject
+-- A closed proof of Empty, with no parameters and no axioms, from F5 (see ACoercionAlongAReorderedExtensionLine).
+-- AnTT refuses this text at `retype` with TypeMismatch: Hq j and Hx j are different types (transport
+-- along Hq gives false, along Hx true; the twin pins both). This repository's kernel at da3e36c accepts it:
+-- coeExt (src/kernel/kan.ts) reads the tube "j = 1" of Hq j from face k of T2, the reordered spelling,
+-- which gives it Bool in place of uaNot, so conv.ts (case "HCom") takes Hq j for Hx j.
+-- The equivalence notEquiv is isoToEquiv of AnTT's third_party/cubical/bench/workload/HLevels.core.antt.
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+not : Bool → Bool
+not = λ b. elim Bool {0} (λ _. Bool) false true b
+
+record Iso {α} (A : Type α) (B : Type α) : Type α where
+  fun       : A → B
+  inv       : B → A
+  right-inv : (b : B) → Path B (fun (inv b)) b
+  left-inv  : (a : A) → Path A (inv (fun a)) a
+
+-- an isomorphism's inverse picks a point in each fiber of its function (the candidate center)
+isoFiber {α} : (A B : Type α) (e : Iso {α} A B) (y : B)
+                → Fiber {α} A B e.fun y
+isoFiber = λ A B e y. record {0 = e.inv y; 1 = e.right-inv y}
+
+-- isoToIsEquiv (cubical Agda's Foundations.Isomorphism), in five steps, for an isomorphism e,
+-- a point y : B and two points (x₀, p₀), (x₁, p₁) of the fiber of e.fun over y. Step 1, a
+-- filler: the open box in A over e.inv (p₀ @ i), with e.left-inv x₀ on the i = 0 side and
+-- e.inv y on the i = 1 side; its k = 1 lid is a path from x₀ to e.inv y (Agda's fill0/fill1,
+-- with i read backward so that no reversal is needed)
+isoFill₁ {α} : (A B : Type α) (e : Iso {α} A B) (y : B) (x₀ : A)
+                → Path B (e.fun x₀) y → 𝕀 → 𝕀 → A
+isoFill₁ = λ A B e y x₀ p₀ (i k : 𝕀).
+  hcom 0 k A [ i = 0 ↦ m. e.left-inv x₀ @ m
+             | i = 1 ↦ m. e.inv y ]
+             (e.inv (p₀ @ i))
+
+-- Step 2: the two lids, both ending at e.inv y, filled backward from e.inv y; the k = 0 end
+-- is a path from x₀ to x₁ (Agda's fill2)
+isoFill₂ {α} : (A B : Type α) (e : Iso {α} A B) (y : B) (x₀ x₁ : A)
+                → Path B (e.fun x₀) y → Path B (e.fun x₁) y → 𝕀 → 𝕀 → A
+isoFill₂ = λ A B e y x₀ x₁ p₀ p₁ (i k : 𝕀).
+  hcom 1 k A [ i = 0 ↦ m. isoFill₁ {α} A B e y x₀ p₀ m 1
+             | i = 1 ↦ m. isoFill₁ {α} A B e y x₁ p₁ m 1 ]
+             (e.inv y)
+
+-- the path between the fiber points' first components
+iso-fiber-fst {α} : (A B : Type α) (e : Iso {α} A B) (y : B) (x₀ x₁ : A)
+                    → Path B (e.fun x₀) y → Path B (e.fun x₁) y → Path A x₀ x₁
+iso-fiber-fst = λ A B e y x₀ x₁ p₀ p₁. ⟨i⟩ isoFill₂ {α} A B e y x₀ x₁ p₀ p₁ i 0
+
+-- Step 3: the square in A whose boundary is e.inv applied to the square we want in B — sides
+-- e.inv (p₀ @ j), e.inv (p₁ @ j), bottom e.inv (e.fun (iso-fiber-fst @ i)), top e.inv y —
+-- composed backward out of isoFill₂ i j with the two fillers and e.left-inv as tubes (Agda's sq)
+isoSq {α} : (A B : Type α) (e : Iso {α} A B) (y : B) (x₀ x₁ : A)
+             → Path B (e.fun x₀) y → Path B (e.fun x₁) y → 𝕀 → 𝕀 → A
+isoSq = λ A B e y x₀ x₁ p₀ p₁ (i j : 𝕀).
+  hcom 1 0 A [ i = 0 ↦ m. isoFill₁ {α} A B e y x₀ p₀ j m
+             | i = 1 ↦ m. isoFill₁ {α} A B e y x₁ p₁ j m
+             | j = 0 ↦ m. e.left-inv (iso-fiber-fst {α} A B e y x₀ x₁ p₀ p₁ @ i) @ m
+             | j = 1 ↦ m. e.inv y ]
+             (isoFill₂ {α} A B e y x₀ x₁ p₀ p₁ i j)
+
+-- Step 4: push the square through e.fun and correct every side by e.right-inv (Agda's sq1):
+-- the square in B with sides p₀ @ j, p₁ @ j, bottom e.fun (iso-fiber-fst @ i), top y
+isoSqB {α} : (A B : Type α) (e : Iso {α} A B) (y : B) (x₀ x₁ : A)
+               → Path B (e.fun x₀) y → Path B (e.fun x₁) y → 𝕀 → 𝕀 → B
+isoSqB = λ A B e y x₀ x₁ p₀ p₁ (i j : 𝕀).
+  hcom 0 1 B [ i = 0 ↦ m. e.right-inv (p₀ @ j) @ m
+             | i = 1 ↦ m. e.right-inv (p₁ @ j) @ m
+             | j = 0 ↦ m.
+                 e.right-inv (e.fun (iso-fiber-fst {α} A B e y x₀ x₁ p₀ p₁ @ i)) @ m
+             | j = 1 ↦ m. e.right-inv y @ m ]
+             (e.fun (isoSq {α} A B e y x₀ x₁ p₀ p₁ i j))
+
+-- Step 5: any two points of a fiber of e.fun are joined (Agda's lemIso): iso-fiber-fst and,
+-- over it, isoSqB
+iso-fiber-path {α} : (A B : Type α) (e : Iso {α} A B) (y : B) (x₀ x₁ : A)
+                     → (p₀ : Path B (e.fun x₀) y) (p₁ : Path B (e.fun x₁) y)
+                     → Path (Fiber {α} A B e.fun y)
+                            (record {0 = x₀; 1 = p₀}) (record {0 = x₁; 1 = p₁})
+iso-fiber-path = λ A B e y x₀ x₁ p₀ p₁. ⟨i⟩ record
+  { 0 = iso-fiber-fst {α} A B e y x₀ x₁ p₀ p₁ @ i
+  ; 1 = ⟨j⟩ isoSqB {α} A B e y x₀ x₁ p₀ p₁ i j }
+
+-- an isomorphism is an equivalence: the fiber over y has the point picked by e.inv, and every
+-- other point is joined to it
+isoToEquiv {α} : (A B : Type α) → Iso {α} A B → Equiv {α} A B
+isoToEquiv = λ A B e. record
+  { 0 = e.fun
+  ; 1 = λ y. record
+      { 0 = isoFiber {α} A B e y
+      ; 1 = λ fib. iso-fiber-path {α} A B e y fib.0 (e.inv y) fib.1 (e.right-inv y) } }
+
+notnot : (b : Bool) → Path Bool (not (not b)) b
+notnot = λ b. elim Bool {0} (λ b. Path Bool (not (not b)) b) (⟨_⟩ true) (⟨_⟩ false) b
+
+notIso : Iso {0} Bool Bool
+notIso = record { fun = not; inv = not; right-inv = notnot; left-inv = notnot }
+
+notEquiv : Equiv {0} Bool Bool
+notEquiv = isoToEquiv {0} Bool Bool notIso
+
+uaNot : Path (Type 0) Bool Bool
+uaNot = ⟨x⟩ V x Bool Bool notEquiv
+
+-- two spellings of one extension type, the second with its faces in the other order
+T1 : 𝕀 → Type 1
+T1 = λ (z : 𝕀). Ext (i. Type 0) [i = 0 ↦ Bool | i = 1 ↦ uaNot @ z]
+
+T2 : 𝕀 → Type 1
+T2 = λ (z : 𝕀). Ext (i. Type 0) [1 = i ↦ uaNot @ z | i = 0 ↦ Bool]
+
+same : Path (Ext (z. Type 1) []) (⟨z⟩ T1 z) (⟨z⟩ T2 z)
+same = ⟨_⟩ ⟨z⟩ T1 z
+
+-- T1 at an open w, T2 (through the end of `same`) at w = 1
+L : 𝕀 → 𝕀 → Type 1
+L = λ (w : 𝕀) (v : 𝕀). (same @ w) @ v
+
+M : 𝕀 → Type 1
+M = λ (z : 𝕀). Ext (i. Type 0) [i = 0 ↦ Bool | i = 1 ↦ Bool]
+
+e : T1 0
+e = ⟨_⟩ Bool
+
+-- Hq j has a tube uaNot at j = 1; Hx j has Bool there
+Hq : 𝕀 → Type 0
+Hq = λ (j : 𝕀). (coe 0 1 (z. L j z) e) @ j
+
+Hx : 𝕀 → Type 0
+Hx = λ (j : 𝕀). (coe 0 1 (z. M z) e) @ j
+
+-- the one step that AnTT refuses: Hq j and Hx j are different types
+retype : (j : 𝕀) → Hq j → Hx j
+retype = λ (j : 𝕀) u. u
+
+r : (j : 𝕀) → Hx j
+r = λ (j : 𝕀). retype j (coe 0 j (k. Hq k) true)
+
+-- a path over Hx from true to false, transported to Bool
+over : Path Bool (coe 0 1 (k. Hx k) true) (r 1)
+over = ⟨i⟩ coe i 1 (k. Hx k) (r i)
+
+trueIsFalse : Path Bool true false
+trueIsFalse = ⟨i⟩ over @ i
+
+data Unit : Type 0 where
+  tt : Unit
+
+data Empty : Type 0 where
+
+Code : Bool → Type 0
+Code = λ b. elim Bool {1} (λ _. Type 0) Unit Empty b
+
+absurd : Empty
+absurd = coe 0 1 (i. Code (trueIsFalse @ i)) tt
