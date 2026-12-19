@@ -16,6 +16,21 @@ export interface Level {
 export const lvl = (n: number): Level => ({ n, vars: {} });
 export const lv = (name: string, k = 0): Level => ({ n: k, vars: { [name]: k } });
 
+// The largest constant a level may be written with. Every sum of levels
+// up to here is exact in a JavaScript number.
+export const LEVEL_MAX = 2 ** 24;
+
+// A level must be written with whole numbers: the constant from 0 to
+// LEVEL_MAX, each offset from 0 to the constant. Without this check,
+// 2 ** 60 + 1 === 2 ** 60, so Type ℓ would have type Type ℓ.
+export function wholeLevel(l: Level): void {
+  const whole = (k: number, max: number): boolean => Number.isInteger(k) && k >= 0 && k <= max;
+  if (!whole(l.n, LEVEL_MAX)) refuse(`a level is a whole number from 0 to ${LEVEL_MAX}, not ${l.n}`);
+  for (const [name, k] of Object.entries(l.vars)) {
+    if (!whole(k, l.n)) refuse(`the offset of ${name} is a whole number from 0 to ${l.n}, not ${k}`);
+  }
+}
+
 // ℓ + k
 export function lsuc(l: Level, k = 1): Level {
   const vars: Record<string, number> = {};

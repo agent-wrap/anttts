@@ -5,7 +5,7 @@
 import { type Level, lvl, showLevel, Refusal } from "./terms.ts";
 
 export type { Level } from "./terms.ts";
-export { lvl, lv, lsuc, lmax, levelEq, lsubst, showLevel, Refusal, refuse } from "./terms.ts";
+export { lvl, lv, lsuc, lmax, levelEq, lsubst, showLevel, wholeLevel, Refusal, refuse } from "./terms.ts";
 
 // Chapter 4's terms, as in terms.ts.
 export type CoreTerm =

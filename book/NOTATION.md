@@ -101,7 +101,7 @@ explained properly where it first appears.
 | **motive** | motive | The argument of an eliminator that gives the result type for each value. | [9](ch09.md) |
 | **method** | method | The argument of an eliminator that handles one constructor. | [9](ch09.md) |
 | **induction hypothesis** | induction hypothesis | The answer for a smaller value, which the eliminator gives to a method. | [9](ch09.md) |
-| **recursive field** | recursive field | A field whose type is the data type itself. | [9](ch09.md) |
+| **recursive field** | recursive field | A field whose type ends in the data type itself, such as `Tree` or `ℕ → Tree`. | [9](ch09.md) |
 | **large elimination** | large elimination | An eliminator whose motive returns types. | [9](ch09.md) |
 | **induction** | induction | A proof by the eliminator, with a motive that returns a statement. | [9](ch09.md) |
 | **cong** | cong | From `x = y`, a proof of `f x = f y`. | [10](ch10.md) |
@@ -117,9 +117,9 @@ explained properly where it first appears.
 | **seal** | seal | A definition whose body is visible only where its proposition symbols hold. | [12](ch12.md) |
 | **Kan** | Kan | A type that has `coe` and `hcom`. Every type of AnTT is Kan, and no pretype is. | [13](ch13.md) |
 | **regularity** | regularity | The equation "coe along a constant line is the identity". AnTT does not have it. | [13](ch13.md) |
+| **core text** | core text | The text form that AnTT's kernel reads: declarations and terms with nothing left to fill in. | [14](ch14.md) |
 | **univalence** | univalence | An equivalence between two types gives a path between them in the universe. In AnTT it is `ua e`, built from a V type. | [14](ch14.md) |
 | **higher inductive type** | higher inductive type | A data type with constructors that build paths as well as points, such as the circle. | [15](ch15.md) |
-| **core text** | core text | The text form that AnTT's kernel reads: declarations and terms with nothing left to fill in. | [15](ch15.md) |
 | **plain** | plain | A data declaration with no constructor that has a dimension and no sort with an index. `hcom` goes through its constructors. | [15](ch15.md) |
 | **forgery** | forgery | A closed term of type `Empty` that a kernel accepts: a proof of false. | [16](ch16.md) |
 | **canonicity** | canonicity | Every closed term of a data type computes to one of its constructors. | [16](ch16.md) |
@@ -142,4 +142,5 @@ everything above the line holds, then the thing below it holds".
 [the rules appendix](../docs/RULES.md), where every rule of the kernel
 has its AnTT row id, the AnTT document that states it, the place in
 AnTT's own kernel, and the function in this one. On a first read they
-are footnotes.
+are footnotes. [The same rules as inference rules](../docs/rules.pdf)
+are a PDF beside it.

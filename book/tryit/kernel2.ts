@@ -4,7 +4,7 @@
 
 import {
   type Term, type Binder, type Level,
-  lvl, lv, lsuc, lmax, lsubst, levelEq, show, refuse,
+  lvl, lv, lsuc, lmax, lsubst, levelEq, wholeLevel, show, refuse,
   v, bvar, app, Pi, Pis, Lam, Type, data, con, elim, spine, rebuild,
 } from "./terms.ts";
 
@@ -231,6 +231,7 @@ export const showV = (ctx: Ctx, x: Val): string => show(quote(ctx.names.length, 
 // ---------------------------------------------------------------------
 
 function inScope(ctx: Ctx, l: Level): void {
+  wholeLevel(l);
   for (const name of Object.keys(l.vars)) {
     if (!ctx.params.includes(name)) refuse(`level ${name} is not a parameter here`);
   }

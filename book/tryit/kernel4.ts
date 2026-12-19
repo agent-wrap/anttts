@@ -4,7 +4,7 @@
 
 import {
   type Term, type Binder, type Level, type Face,
-  lvl, lv, lsuc, lmax, lsubst, levelEq, show, refuse,
+  lvl, lv, lsuc, lmax, lsubst, levelEq, wholeLevel, show, refuse,
   v, bvar, app, Pi, Pis, Lam, Type, data, con, elim, spine, rebuild, mapVars,
 } from "./terms4.ts";
 
@@ -747,6 +747,7 @@ export function walk(t: Term, want: Place = "term", scope: Place[] = []): void {
 // ---------------------------------------------------------------------
 
 function inScope(ctx: Ctx, l: Level): void {
+  wholeLevel(l);
   for (const name of Object.keys(l.vars)) {
     if (!ctx.params.includes(name)) refuse(`level ${name} is not a parameter here`);
   }

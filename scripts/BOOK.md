@@ -12,8 +12,12 @@ A software engineer who knows TypeScript and has never opened a proof
 assistant. The book is done with them when they have built a small
 kernel for AnTT's theory, cubes included, used it to prove a program
 meets a spec, and can say what an "accepted" verdict does and does not
-establish. The chapter plan is in the workstream's outline
-(`tasks/TASK-2/outline.md`).
+establish. The plan has three parts. Chapters 1 to 10 build a kernel
+for ordinary type theory, from three nodes to a verified program.
+Chapters 11 to 15 add the interval, paths, `coe` and `hcom`,
+univalence and higher inductive types. Chapters 16 to 18 break the
+kernel, map what AnTT adds, and test the kernel in `src/` against
+AnTT's fixtures. [SUMMARY.md](../book/SUMMARY.md) lists the chapters.
 
 ## How a chapter is put together
 
@@ -50,11 +54,13 @@ code or hand-written output. It contains markers:
 <!-- live: tryit/ch04-2.ts -->          the file, then what it prints
 <!-- exercise: tryit/ch04-ex1.ts -->    the file, then ch04-ex1.solution.ts
 <!-- excerpt: tryit/kernel1.ts infer -->  one top-level declaration
+<!-- count: kernel -->N<!-- /count -->     a size, from scripts/counts.ts
 ```
 
 `bun run --cwd scripts sync` writes the fenced blocks and outputs after
-each marker by reading and running the files. Edit a file, run the
-script, commit both.
+each marker by reading and running the files. It also writes each
+`count` marker, here and in `README.md`, from the sources at the last
+commit. Edit a file, run the script, commit both.
 
 Files: `chNN-K.ts` is the Kth live block of chapter NN; `chNN-exK.ts`
 and `chNN-exK.solution.ts` are an exercise and its solution; the
@@ -105,8 +111,9 @@ kernel's `package.json` does not carry the browser dependencies. Run
 | `bun run --cwd scripts site` | build the bundles and the site into `site/` |
 | `bun run --cwd scripts serve` | the same, served with live reload (`PORT`, default 3007) |
 
-`site.sh` uses `mdbook` and `mdbook-katex` from `PATH`, or takes the
-pinned versions (mdBook 0.5.4, mdbook-katex 0.10.0) from nixpkgs.
+`site.sh` uses `mdbook` and `mdbook-katex` from `PATH`, or takes them
+from nixpkgs, which does not pin them (last tested: mdBook 0.5.4,
+mdbook-katex 0.10.0).
 `book/sandbox/` and `site/` are build output.
 
 ## The gates (`book-gates.ts`, run in CI)
@@ -128,6 +135,8 @@ pinned versions (mdBook 0.5.4, mdbook-katex 0.10.0) from nixpkgs.
    ([terms.json](../book/terms.json)).
 6. [NOTATION.md](../book/NOTATION.md) and
    [SUMMARY.md](../book/SUMMARY.md) equal fresh generations.
+7. Every `count` marker in the chapters and in `README.md` equals
+   `scripts/counts.ts` on the last commit.
 
 ## What is not claimed
 

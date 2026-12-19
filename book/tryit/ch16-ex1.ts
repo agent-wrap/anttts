@@ -1,6 +1,6 @@
 import { v, app, arrow, Lam, the, attempt, Refusal } from "./terms4.ts";
 import { rules, addDef } from "./kernel4.ts";
-import { Empty } from "./forge.ts";
+import { Empty } from "./forge.ts"; // TODO: import what you give id
 
 // Switch off the check of an argument. id takes an Empty, so
 // id applied to anything has type Empty. Give it something you

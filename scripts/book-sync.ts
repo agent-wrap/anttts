@@ -8,16 +8,19 @@
  *   <!-- exercise: tryit/ch01-ex1.ts -->    the file, then its .solution.ts
  *   <!-- excerpt: tryit/ch01.ts subst -->   one top-level declaration
  *                                           (or the first call of that name)
+ *   <!-- count: kernel -->4,547<!-- /count -->   a size from trusted-lines
+ *                                           (scripts/counts.ts)
  *
  * So the files are the only place code is written, a block in a chapter
  * cannot drift from the code that runs, and an output shown in a chapter
  * is one a program printed. scripts/book-gates.ts fails when a chapter
  * is not equal to its own regeneration.
  *
- * Run: bun run scripts/book-sync.ts   (rewrites book/ch*.md in place)
+ * Run: bun run scripts/book-sync.ts   (rewrites book/ch*.md and README.md in place)
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { fillCounts } from "./counts.ts";
 
 const read = (p: string): string => readFileSync(p, "utf8").replace(/\n$/, "");
 
@@ -47,7 +50,7 @@ export function excerpt(path: string, name: string): string {
 const MARKER = /<!-- (live|exercise|excerpt): (\S+)(?: (\S+))? -->\n(?:\n```ts\n[\s\S]*?\n```\n(?:\n<details>\n[\s\S]*?\n<\/details>\n)?)?/g;
 
 export function sync(text: string): string {
-  return text.replace(MARKER, (_all, kind: string, file: string, name: string | undefined) => {
+  return fillCounts(text).replace(MARKER, (_all, kind: string, file: string, name: string | undefined) => {
     const path = `book/${file}`;
     if (!existsSync(path)) throw new Error(`${path} does not exist`);
     const head = `<!-- ${kind}: ${file}${name === undefined ? "" : ` ${name}`} -->\n\n`;
@@ -67,8 +70,8 @@ export function markers(text: string): [kind: string, path: string][] {
 }
 
 if (import.meta.main) {
-  for (const f of readdirSync("book").filter((n) => /^ch\d\d\.md$/.test(n))) {
-    const path = `book/${f}`;
+  const files = [...readdirSync("book").filter((n) => /^ch\d\d\.md$/.test(n)).map((n) => `book/${n}`), "README.md"];
+  for (const path of files) {
     const before = readFileSync(path, "utf8");
     const after = sync(before);
     if (after !== before) {

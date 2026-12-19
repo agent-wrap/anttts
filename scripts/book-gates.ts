@@ -11,7 +11,9 @@
  *     chapter that exists.
  *  3. Code: every chapter equals its own regeneration by
  *     scripts/book-sync.ts, so each code block is the file it names and
- *     each output is what that file prints. Every exercise starts
+ *     each output is what that file prints, and each size of the
+ *     kernel or a reader is what trusted-lines counts at HEAD (README.md
+ *     too). Every exercise starts
  *     unsolved and its solution solves it. An exercise marks the lines
  *     to change with TODO (the sandbox tints them) and its solution has
  *     none left. Every chapter but a map (MAP_CHAPTERS) has something to
@@ -156,6 +158,16 @@ for (const ch of chapters) {
   const files: Record<string, string> = {};
   for (const name of readdirSync(dir)) if (name.endsWith(".ts")) files[`tryit/${name}`] = read(dir + name);
   for (const p of makeChecker(ts, collectLibs(readLib))(files)) fail(`${p.path}:${p.line}:${p.col} sandbox type error: ${p.message}`);
+}
+
+// The README carries the same sizes as chapter 18 (count markers).
+{
+  const readme = read("README.md");
+  try {
+    if (sync(readme) !== readme) fail("README.md is stale against trusted-lines (run: bun run --cwd scripts sync)");
+  } catch (err) {
+    fail(`README.md: ${(err as Error).message}`);
+  }
 }
 
 // Gate 4: rule citations land on an entry of the kernel's appendix.

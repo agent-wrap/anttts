@@ -330,7 +330,7 @@
     "recursive field": {
       "chapter": 9,
       "say": "recursive field",
-      "gloss": "A field whose type is the data type itself."
+      "gloss": "A field whose type ends in the data type itself, such as `Tree` or `ℕ → Tree`."
     },
     "ι": {
       "chapter": 9,
@@ -523,7 +523,7 @@
       "gloss": "A data type with constructors that build paths as well as points, such as the circle."
     },
     "core text": {
-      "chapter": 15,
+      "chapter": 14,
       "say": "core text",
       "gloss": "The text form that AnTT's kernel reads: declarations and terms with nothing left to fill in."
     },

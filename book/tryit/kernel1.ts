@@ -1,7 +1,7 @@
 // The kernel after chapters 4 and 5: one grammar for terms and types,
 // checking in two directions, and equality that only compares trees.
 
-import { type Term, type Binder, type Level, Type, lvl, lsuc, lmax, levelEq, shift, instantiate, substLevels, show, refuse } from "./terms.ts";
+import { type Term, type Binder, type Level, Type, lvl, lsuc, lmax, levelEq, wholeLevel, shift, instantiate, substLevels, show, refuse } from "./terms.ts";
 
 // The environment: every name checked so far, with its level parameters and type.
 export type Decl = { levels: string[]; type: Term };
@@ -28,6 +28,7 @@ export function sameTree(a: Term, b: Term): boolean {
 }
 
 function inScope(l: Level): void {
+  wholeLevel(l);
   for (const name of Object.keys(l.vars)) {
     if (!params.includes(name)) refuse(`level ${name} is not a parameter here`);
   }

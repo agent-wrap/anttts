@@ -38,11 +38,10 @@ jobs:
       # The live sandbox, its type checker, and the bundled kernel.
       - run: bun run --cwd scripts sandbox
       - run: mdbook build
-      # Enable Pages from the workflow's own token if the repository has
-      # not been set up yet; otherwise this is a no-op.
+      # Pages must be on, with Settings > Pages > Source set to "GitHub
+      # Actions" once by a person: turning it on from here needs a token
+      # other than GITHUB_TOKEN. This step reads the Pages settings.
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

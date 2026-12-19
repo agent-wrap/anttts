@@ -10,7 +10,7 @@ hand its result to the kernel before anything is believed.
 
 This kernel aims at the de Bruijn criterion: the part you have to
 trust should be small enough for one person to read in full. Here it
-is 4,536 lines of code in 17 files, with no dependencies and no I/O.
+is <!-- count: kernel -->4,585<!-- /count --> lines of code in <!-- count: kernel-files -->17<!-- /count --> files, with no dependencies and no I/O.
 
 ---
 
@@ -20,6 +20,9 @@ The book is in [book/](book/README.md). Start at
 [book/ch01.md](book/ch01.md). Once the repository is public and GitHub
 Pages is on, the same book will be at
 [agent-wrap.github.io/anttts](https://agent-wrap.github.io/anttts/).
+To turn Pages on, a person with admin rights sets **Settings → Pages →
+Source** to **GitHub Actions** once. After that, the `pages` workflow
+builds and deploys the book on every push to `main`.
 
 It is for a software engineer who knows TypeScript and has never
 opened a proof assistant. Chapters 1 to 10 build a small kernel for
@@ -41,6 +44,9 @@ together.
 [docs/RULES.md](docs/RULES.md) is the rules appendix: every rule of
 AnTT's kernel, with the TypeScript function that states it here and
 the place in AnTT's Rust code that states it there.
+[docs/rules.pdf](docs/rules.pdf) writes the same rules as inference
+rules, one box for each rule id, and lists in its Appendix A where
+this kernel differs from AnTT's theory.
 
 ---
 
@@ -53,13 +59,13 @@ make the kernel check the wrong thing.
 
 | part | what you trust it for | lines of code |
 |---|---|---|
-| `src/kernel/`, the kernel | the verdict | 4,536, in 17 files |
-| `src/text/`, the text reader | which statement is checked | 2,989 |
-| `src/export/`, the export reader | which items are checked | 1,582 |
+| `src/kernel/`, the kernel | the verdict | <!-- count: kernel -->4,585<!-- /count -->, in <!-- count: kernel-files -->17<!-- /count --> files |
+| `src/text/`, the text reader | which statement is checked | <!-- count: text -->2,989<!-- /count --> |
+| `src/export/`, the export reader | which items are checked | <!-- count: export -->1,804<!-- /count --> |
 | AnTT's main kernel | the verdict | 17,238, and 8,233 that hand it the terms |
 | AnTT's proved kernel | "no ⊥" | 16,574, with a theorem in Lean |
 
-Lines are counted without comments, blank lines or tests. AnTT's
+Lines are counted without comments or blank lines. AnTT's
 numbers are its own count of 2026-12-16, as in
 [chapter 18](book/ch18.md). `bun run trusted-lines` counts this
 repository and also checks the borders: `src/kernel/` imports only its
@@ -68,7 +74,8 @@ none of them uses Node or Bun, except `src/export/host.ts`, which reads
 files.
 
 The kernel is small because it leaves things out: no native values, no
-cache, no devices, no threads. It is slower for that.
+cache, one device only (conversion first asks whether two values are
+one value), no threads. It is slower for that.
 
 ---
 
@@ -117,18 +124,20 @@ $ PORT=3017 bun run serve
 $ bun install
 $ bun run check        # tsc, strict
 $ bun test
- 80 pass
- 1 skip
- 0 fail
- 397 expect() calls
-Ran 81 tests across 8 files. [9.74s]
-$ bun run trusted-lines
 ...
-  total                       4536 code lines  (5762 lines)
+ 0 fail
+$ bun run trusted-lines
 ```
 
-The skipped test loads AnTT's standard library; step 5 shows how to
-turn it on.
+`trusted-lines` prints each file and a total for each part. The sizes
+in this file and in chapter 18 are written from its output at the last
+commit (`scripts/counts.ts`), and the book's CI fails when one of them
+is stale.
+
+Some tests skip. Two load AnTT's standard library; step 5 shows how to
+turn them on. Three reproduce a fault that is still open. Tests that
+read AnTT's fixtures find them in the rattle checkout beside this
+repository; `ANTT_FIXTURES` points elsewhere.
 
 ### 3. AnTT's 2,293 fixtures
 
@@ -136,16 +145,18 @@ AnTT's fixtures are short test texts, one rule each. Line 1 of each
 says what the checker must answer: accept, or reject with a kind of
 error in a named definition. They live in `antt/fixtures/` in AnTT's
 repository, [anthropics/rattle](https://github.com/anthropics/rattle).
-Check it out beside this repository. The gate reads the fixtures from
-the folder in `ANTT_FIXTURES`:
+Check it out beside this repository, as `../rattle`; the gate then
+finds the fixtures by itself. To use another place, set
+`ANTT_FIXTURES` to the fixtures folder or `ANTT_REPO` to the `antt`
+folder of the checkout:
 
 ```text
-$ ANTT_FIXTURES=../rattle/antt/fixtures bun run test/gate.ts --all
+$ bun run test/gate.ts --all
 area                 accept      reject strict   reject loose      nf   skipped
 ...
 total                1116/1116      1177/1177      1177/1177   93/93         0
 fixtures by stage: 1: 404, 2: 746, 3: 200, 4: 664, 5: 279
-time 6.6 s; slowest accept/evaluation/ALongComparisonDiffersAtItsEndTwin.core.antt 993 ms
+time 3.4 s; slowest accept/evaluation/ALongComparisonDiffersAtItsEndTwin.core.antt 664 ms
 
 0 mismatches:
 ```
@@ -158,10 +169,12 @@ fixture.
 `docs/RULES.md` gives each of AnTT's rule ids an anchor here.
 `bun run rules` checks that every row id in AnTT's
 `docs/kernel/judge-rules.md` has one, and that every TypeScript name the
-file cites exists in `src/kernel/`:
+file cites exists in `src/kernel/`. It finds that file in the checkout
+beside this repository; `ANTT_JUDGE_RULES` or `ANTT_REPO` points
+elsewhere:
 
 ```text
-$ ANTT_JUDGE_RULES=../rattle/antt/docs/kernel/judge-rules.md bun run rules
+$ bun run rules
 331 anchors, 326 row ids compared, 300 TypeScript names cited
 ```
 
@@ -241,12 +254,24 @@ which sends small changes of AnTT's fixtures to this kernel and to
 such as subject reduction.
 The attack suite runs with `bun run soundness:attacks`.
 
-Two faults found so far, both fixed:
+Faults found and fixed so far:
 
 - **A1.** Malformed levels given straight to the kernel's entry points
   gave Type-in-Type. Fixed in `eb34382`.
 - **F1.** A diagonal face was keyed like an end face, so the kernel
   answered no to a correct text. Fixed in `42c3e64`.
+- **F3.** Eta at a V type or a composite met a `vin` or a `box` made
+  at a dimension variable and stopped with an internal error. Fixed in
+  `515a672`.
+- **F4.** The step limit did not count the work on a hypothesis's
+  clauses, so a text with many clauses ran for seconds. Fixed in
+  `f0e26b3`.
+- **F2.** Controlled delta paid for a failed try again at each nested
+  layer, so two different Church numerals took more than 200,000,000
+  steps to tell apart. Fixed in `e905fa8`.
+
+A known limit stays by design: the kernel keeps no memo tables, so a
+few texts that AnTT accepts in milliseconds give `ResourceLimit` here.
 
 ---
 
@@ -259,7 +284,8 @@ Two faults found so far, both fixed:
   `host.ts` alone reads files.
 - `test/` unit tests; `gate.ts`, the fixture gate; `rules.ts`;
   `trusted-lines.ts`; `load-export.ts`; `soundness/`.
-- `docs/RULES.md` the rules appendix.
+- `docs/RULES.md` the rules appendix; `docs/rules.pdf` (from
+  `docs/rules.tex`) the same rules as inference rules.
 - `book/` the eighteen chapters, their code in `book/tryit/`, and the
   notation card.
 - `scripts/` the tools that build and check the book, and the

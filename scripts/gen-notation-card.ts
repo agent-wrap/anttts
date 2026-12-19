@@ -70,7 +70,8 @@ export function generateNotationCard(terms: Record<string, Term>): string {
     "[the rules appendix](../docs/RULES.md), where every rule of the kernel",
     "has its AnTT row id, the AnTT document that states it, the place in",
     "AnTT's own kernel, and the function in this one. On a first read they",
-    "are footnotes.",
+    "are footnotes. [The same rules as inference rules](../docs/rules.pdf)",
+    "are a PDF beside it.",
     "",
   ];
   return out.join("\n");
