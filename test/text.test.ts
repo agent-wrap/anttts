@@ -208,6 +208,56 @@ c = λ A x y q e (j : 𝕀). ⟨_⟩ (coe 0 1 (z. L A x y q j z) e) @ j
     expect(against(u, v, "Ext (i. A) [i = 0 ↦ x | i = 1 ↦ q @ z]")).toBe("BoundaryMismatch");
   });
 });
+
+describe("a box whose side is a box", () => {
+  // L (D j) i 1 is a composite whose tube D j is itself a composite: under i = 0 and j = 0 an
+  // element is a box whose side is a box, and the outer box computes to its side, not to its cap
+  const DEFS = `data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+D : 𝕀 → Type 0
+D = λ (j : 𝕀). hcom 0 1 (Type 0) [j = 0 ↦ _. Bool] Bool
+L : (X : Type 0) (i : 𝕀) → 𝕀 → Type 0
+L = λ X (i z : 𝕀). hcom 0 z (Type 0) [i = 0 ↦ _. X] X
+`;
+  const verdict = (body: string) => load(`${DEFS}\n${body}`).error?.kind ?? "ok";
+  const inner = (x: string) => `box 0 1 Bool [j = 0 ↦ (z. Bool) ${x}] ${x}`;
+  const outer = (x: string) => `box 0 1 (D j) [i = 0 ↦ (z. D j) (${inner(x)})] (coe 1 0 (z. D j) (${inner(x)}))`;
+
+  test("coe along a constant line of such composites is a value its type accepts", () => {
+    // before, TypeMismatch; the verdicts are AnTT's
+    expect(verdict(`f : (i j : 𝕀) (a : L (D j) i 1) (P : L (D j) i 1 → Type 0) → P (coe 0 1 (z. L (D j) i 1) a) → P (coe 0 1 (z. L (D j) i 1) a)
+f = λ (i j : 𝕀) a P x. x
+`)).toBe("ok");
+    expect(verdict(`f : (i j : 𝕀) (a : L (D j) i 0) (P : L (D j) i 1 → Type 0) → P (coe 0 1 (z. L (D j) i z) a) → P (coe 0 1 (z. L (D j) i z) a)
+f = λ (i j : 𝕀) a P x. x
+`)).toBe("ok");
+    // before, BoundaryMismatch
+    expect(verdict(`p : (i j : 𝕀) (a : L (D j) i 0) → Path (L (D j) i 1) (coe 0 1 (z. L (D j) i z) a) (coe 0 1 (z. L (D j) i z) a)
+p = λ (i j : 𝕀) a. ⟨_⟩ coe 0 1 (z. L (D j) i z) a
+`)).toBe("ok");
+    expect(verdict(`f : (i j : 𝕀) (a b : L (D j) i 1) (P : L (D j) i 1 → Type 0) → P (coe 0 1 (z. L (D j) i 1) a) → P (coe 0 1 (z. L (D j) i 1) b)
+f = λ (i j : 𝕀) a b P x. x
+`)).toBe("TypeMismatch");
+    expect(verdict(`p : (i j : 𝕀) (a b : L (D j) i 0) → Path (L (D j) i 1) (coe 0 1 (z. L (D j) i z) a) (coe 0 1 (z. L (D j) i z) b)
+p = λ (i j : 𝕀) a b. ⟨_⟩ coe 0 1 (z. L (D j) i z) a
+`)).toBe("BoundaryMismatch");
+  });
+
+  test("an explicit box with a box as its side", () => {
+    // before, the side coerced back was compared with the outer cap and the box was refused
+    expect(verdict(`p : (i j : 𝕀) (u : Bool) → Path (L (D j) i 1) (${outer("u")}) (${outer("u")})
+p = λ (i j : 𝕀) u. ⟨_⟩ ${outer("u")}
+`)).toBe("ok");
+    expect(verdict(`p : (i j : 𝕀) (u v : Bool) → Path (L (D j) i 1) (${outer("u")}) (${outer("v")})
+p = λ (i j : 𝕀) u v. ⟨_⟩ ${outer("u")}
+`)).toBe("BoundaryMismatch");
+    expect(verdict(`p : (j : 𝕀) (u v : Bool) → Path (D j) (coe 0 1 (z. L (D j) 0 1) (${outer("u").replaceAll("i = 0", "0 = 0")})) (${inner("v")})
+p = λ (j : 𝕀) u v. ⟨_⟩ ${inner("u")}
+`)).toBe("BoundaryMismatch");
+  });
+});
 describe("controlled δ", () => {
   const CHURCH = `Nat : Type 1
 Nat = (N : Type 0) → (N → N) → N → N

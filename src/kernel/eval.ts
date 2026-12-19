@@ -244,8 +244,10 @@ export function refire(g: Globals, w: Val): Val | null {
     return null;
   }
   if (w.tag === "Box") {
-    const v = box(g, w.r, w.s, w.type, w.sides, w.cap);
-    return v === w || v.tag === "Box" ? null : v;
+    // what it computes to may be another box (its side, at a composite whose tube is a composite)
+    const side = w.sides.find((x) => holds(g.branch, x.cof));
+    if (side !== undefined) return side.side();
+    return dimEq(g, w.r, w.s) ? w.cap : null;
   }
   if (w.tag !== "Neu") return null;
   if (isKanHead(w.head) && w.head.memo.branch !== g.branch) {

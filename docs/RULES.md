@@ -128,7 +128,7 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | <a id="p7-f"></a>P7.f | theory.md §8 | written: see H1; carried: check.ts `composite`; two composites: conv.ts `sameHead`, the arm at HCom | written: see H1; carried: check.rs `composite`; two composites: conv.rs `composites` |
 | <a id="p7-1"></a>P7.1, <a id="p7-2"></a>P7.2 | theory.md §8 | see H5.2, H5.3 | see H5.2, H5.3 |
 | <a id="p7-i"></a>P7.i | theory.md §8 | check.ts `checkBox`, with `carries` | check.rs `check_cube`, the arm at `box` |
-| <a id="p7-3"></a>P7.3, <a id="p7-4"></a>P7.4 | theory.md §8 | eval.ts `box`; where it computes later: `refire`, which every eliminator tries on a box made in another branch (`madeElsewhere`) | cube.rs `mk_box`; before the parts are made, `eval_cube` |
+| <a id="p7-3"></a>P7.3, <a id="p7-4"></a>P7.4 | theory.md §8 | eval.ts `box`; where it computes later: `refire`, which every eliminator tries on a box made in another branch (`madeElsewhere`), and which computes it also when its side is itself a box (at a composite whose tube is a composite) | cube.rs `mk_box`; before the parts are made, `eval_cube` |
 | <a id="p7-e"></a>P7.e | theory.md §8 | check.ts `infer`, the arm at Cap, with `composite` | check.rs `infer_cube`, the arm at `cap` |
 | <a id="p7-5"></a>P7.5, <a id="p7-6"></a>P7.6, <a id="p7-beta"></a>P7.β | theory.md §8 | eval.ts `capOf`; on a stuck value, later: `frameFires` | cube.rs `cap`; before the parts are made, `eval_cube` |
 | <a id="p7-eta"></a>P7.η | theory.md §8 | conv.ts `convStep`, the arm at Neu, with universe.ts `compositeHead` | conv.rs `eta`, the arm at a composite type |
