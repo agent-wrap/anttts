@@ -14,6 +14,7 @@
     "load-export": "bun run test/load-export.ts",
     "soundness:attacks": "bun run test/soundness/attacks/run.ts --quiet && bun test test/soundness/attacks/doors.test.ts",
     "soundness:fuzz": "bun run test/soundness/fuzz/run.ts",
+    "soundness:kan": "bun run test/soundness/fuzz/kan.ts",
     "soundness:laws": "bun run test/soundness/laws/laws.ts",
     "soundness:laws-std": "bun run test/soundness/laws/laws.ts --corpus=std",
     "soundness:oracle": "bun run test/soundness/laws/oracle.ts"

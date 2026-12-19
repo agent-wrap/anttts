@@ -32,6 +32,14 @@ Options: `--seed`, `--accept` and `--reject` (mutants per fixture), `--workers` 
 
 A core file with axioms is "refused" by `antt check` unless each axiom is named in `--allow-axioms`. The fuzzer counts a run whose only errors are `AxiomNotAccepted` as a yes, because the kernel admitted every item.
 
+### Kan operations on lines of composites (`fuzz/kan.ts`)
+
+`kan.ts` does not start from the fixtures. It writes closed texts that coerce along a line `z. C j z` of composite types or V types, whose faces mention `z` and a free `j`, and whose tube bodies are `Bool`, `V y Bool Bool notEquiv`, a nested composite, a split over the tube's own face, or a type bound once by `let` and read by several tubes. Each text asks one conversion question about two coercions; this kernel and `antt check` answer it, and each disagreement goes to `finds/`. The prelude `fuzz/kan-prelude.core.antt` proves that `not` is an equivalence.
+
+```sh
+bun run soundness:kan -- --n=20000 --seed=11 --out=/tmp/anttts-kanfuzz   # about 8 minutes, one process
+```
+
 ## Laws (`laws/`)
 
 `laws/laws.ts` checks laws on well-typed terms: every definition of a corpus, and terms made from them by their types (an application to an argument of the domain type or to an endpoint, `@` at endpoints, `out_s`, a projection). The laws are listed at the top of the file: subject reduction, conversion is reflexive, symmetric and transitive, read-back is stable, substitution keeps types, faces agree with typing, and checks of a path or a system hold exactly when the two ends convert. The substitution and the α-equality are written in the harness, not taken from the kernel.
