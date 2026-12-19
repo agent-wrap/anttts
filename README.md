@@ -5,7 +5,7 @@ proof assistant behind Rattle, written in TypeScript, and an
 interactive book about how to build one.
 
 The kernel aims at the de Bruijn criterion: the part you must trust is
-small enough for one person to read. It is <!-- count: kernel -->4,585<!-- /count --> lines of code in <!-- count: kernel-files -->17<!-- /count --> files,
+small enough for one person to read. It is under <!-- under: kernel -->5,000<!-- /under --> lines of code,
 with no dependencies and no I/O. It gives AnTT's verdict on all 2,293
 of AnTT's fixtures and admits every item of AnTT's standard library.
 
@@ -41,8 +41,8 @@ To serve the book locally: `cd scripts && bun install && bun run serve`
 
 - `src/kernel/`: the kernel. The only part that decides a verdict, and
   the only part you must trust.
-- `src/text/` and `src/export/`: the readers of AnTT's core text (<!-- count: text -->2,989<!-- /count --> lines) and export files (<!-- count: export -->1,804<!-- /count --> lines).
-  Not trusted for the verdict, but they decide which statement is
+- `src/text/` and `src/export/`: the readers of AnTT's core text and
+  export files. Not trusted for the verdict, but they decide which statement is
   checked.
 - `test/`: unit tests, the fixture gate, the rules check and the
   soundness tests.

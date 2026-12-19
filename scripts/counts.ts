@@ -11,11 +11,19 @@
  * The keys are `kernel`, `kernel-files`, `text` and `export`.
  *
  * The count is of HEAD, not of the working tree, so uncommitted work in
- * src/ does not reach the book. After a commit that changes src/, run
- * the sync again.
+ * src/ does not reach the book. A commit to src/ leaves the committed
+ * numbers behind; the gates only warn about that, and the site build
+ * fills them in (bun run --cwd scripts counts), so the live book is
+ * current.
+ *
+ * The README carries no exact size, only a bound that must hold:
+ *
+ *   <!-- under: kernel -->5,000<!-- /under -->
+ *
+ * and the gates fail when the count reaches it.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -52,6 +60,28 @@ export function counts(): Map<string, string> {
 }
 
 const COUNT = /<!-- count: ([a-z-]+) -->[^<]*<!-- \/count -->/g;
+const UNDER = /<!-- under: ([a-z-]+) -->([^<]*)<!-- \/under -->/g;
+
+/** The text with every count marker emptied, to compare texts apart from their sizes. */
+export function withoutCounts(text: string): string {
+  return text.replace(COUNT, (_all, key: string) => `<!-- count: ${key} --><!-- /count -->`);
+}
+
+/** One message for each bound marker that the count at HEAD does not stay under. */
+export function brokenBounds(text: string): string[] {
+  if (!text.includes("<!-- under: ")) return [];
+  const sizes = counts();
+  const out: string[] = [];
+  for (const m of text.matchAll(UNDER)) {
+    const key = m[1] ?? "";
+    const bound = Number((m[2] ?? "").replace(/,/g, ""));
+    const n = Number((sizes.get(key) ?? "").replace(/,/g, ""));
+    if (!Number.isFinite(bound) || bound <= 0) out.push(`bound "${m[2]}" for ${key} is not a number`);
+    else if (!Number.isFinite(n) || sizes.get(key) === undefined) out.push(`unknown count "${key}"`);
+    else if (n >= bound) out.push(`${key} is ${sizes.get(key)} lines, not under ${m[2]}`);
+  }
+  return out;
+}
 
 /** Fill in every count marker of a text. */
 export function fillCounts(text: string): string {
@@ -62,4 +92,17 @@ export function fillCounts(text: string): string {
     if (n === undefined) throw new Error(`unknown count "${key}" (known: ${[...sizes.keys()].join(", ")})`);
     return `<!-- count: ${key} -->${n}<!-- /count -->`;
   });
+}
+
+// The site build: fill in the sizes of every chapter from HEAD.
+if (import.meta.main) {
+  for (const name of readdirSync("book").filter((n) => /^ch\d\d\.md$/.test(n))) {
+    const path = `book/${name}`;
+    const before = readFileSync(path, "utf8");
+    const after = fillCounts(before);
+    if (after !== before) {
+      writeFileSync(path, after);
+      console.log(`counts filled in ${path}`);
+    }
+  }
 }

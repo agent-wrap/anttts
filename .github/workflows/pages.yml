@@ -37,6 +37,10 @@ jobs:
           mdbook-katex --version
       # The live sandbox, its type checker, and the bundled kernel.
       - run: bun run --cwd scripts sandbox
+      # The sizes in the chapters, from the commit being built: a commit
+      # to src/ does not have to update the chapters for the site to be
+      # current.
+      - run: bun run --cwd scripts counts
       - run: mdbook build
       # Pages must be on, with Settings > Pages > Source set to "GitHub
       # Actions" once by a person: turning it on from here needs a token

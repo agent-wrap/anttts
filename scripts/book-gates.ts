@@ -11,9 +11,10 @@
  *     chapter that exists.
  *  3. Code: every chapter equals its own regeneration by
  *     scripts/book-sync.ts, so each code block is the file it names and
- *     each output is what that file prints, and each size of the
- *     kernel or a reader is what trusted-lines counts at HEAD (README.md
- *     too). Every exercise starts
+ *     each output is what that file prints. A size of the kernel or a
+ *     reader that differs from trusted-lines at HEAD is only a warning:
+ *     the site build fills it in. The README's bound on the kernel's
+ *     size must hold. Every exercise starts
  *     unsolved and its solution solves it. An exercise marks the lines
  *     to change with TODO (the sandbox tints them) and its solution has
  *     none left. Every chapter but a map (MAP_CHAPTERS) has something to
@@ -38,6 +39,7 @@ import { basename } from "node:path";
 import { generateNotationCard, loadTerms } from "./gen-notation-card.ts";
 import { generateSummary, HELD_CHAPTERS } from "./gen-summary.ts";
 import { sync, markers, runFile } from "./book-sync.ts";
+import { brokenBounds, withoutCounts } from "./counts.ts";
 
 /** Chapters that are a map and have nothing to run. */
 const MAP_CHAPTERS = new Set<number>([17]);
@@ -47,6 +49,13 @@ let failures = 0;
 function fail(msg: string): void {
   failures++;
   console.error(`GATE FAIL: ${msg}`);
+}
+
+let warnings = 0;
+function warn(msg: string): void {
+  warnings++;
+  // GitHub shows a ::warning:: line as an annotation on the run.
+  console.error(process.env["GITHUB_ACTIONS"] === "true" ? `::warning::${msg}` : `GATE WARN: ${msg}`);
 }
 
 function read(path: string): string {
@@ -128,7 +137,8 @@ for (const ch of chapters) {
     fail(`${ch.path}: ${(err as Error).message}`);
     continue;
   }
-  if (fresh !== ch.text) fail(`${ch.path} is stale against book/tryit (run: bun run --cwd scripts sync)`);
+  if (withoutCounts(fresh) !== withoutCounts(ch.text)) fail(`${ch.path} is stale against book/tryit (run: bun run --cwd scripts sync)`);
+  else if (fresh !== ch.text) warn(`${ch.path}: a size differs from trusted-lines at HEAD; the site build fills it in (to commit it: bun run --cwd scripts sync)`);
   const marked = markers(ch.text);
   for (const [kind, path] of marked) {
     if (kind !== "exercise") continue;
@@ -160,11 +170,12 @@ for (const ch of chapters) {
   for (const p of makeChecker(ts, collectLibs(readLib))(files)) fail(`${p.path}:${p.line}:${p.col} sandbox type error: ${p.message}`);
 }
 
-// The README carries the same sizes as chapter 18 (count markers).
+// The README gives a bound on the size of the kernel, not the size.
 {
   const readme = read("README.md");
   try {
-    if (sync(readme) !== readme) fail("README.md is stale against trusted-lines (run: bun run --cwd scripts sync)");
+    if (readme.includes("<!-- count: ")) fail("README.md has an exact size; give a bound with <!-- under: key -->N<!-- /under -->");
+    for (const msg of brokenBounds(readme)) fail(`README.md: ${msg}`);
   } catch (err) {
     fail(`README.md: ${(err as Error).message}`);
   }
@@ -243,5 +254,6 @@ if (failures > 0) {
 }
 console.log(
   `book gates: all green (${chapters.length} chapter(s), ${citations} rule citation(s), ` +
-    `${Object.keys(terms).length} terms, ${exempt} gate-exempt)`,
+    `${Object.keys(terms).length} terms, ${exempt} gate-exempt` +
+    `${warnings > 0 ? `, ${warnings} warning(s)` : ""})`,
 );

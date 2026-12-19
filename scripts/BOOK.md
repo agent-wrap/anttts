@@ -59,8 +59,10 @@ code or hand-written output. It contains markers:
 
 `bun run --cwd scripts sync` writes the fenced blocks and outputs after
 each marker by reading and running the files. It also writes each
-`count` marker, here and in `README.md`, from the sources at the last
-commit. Edit a file, run the script, commit both.
+`count` marker from the sources at the last commit. Edit a file, run
+the script, commit both. The site build fills the `count` markers again
+(`bun run --cwd scripts counts`), so the live book is current even when
+a commit to `src/` left the committed numbers behind.
 
 Files: `chNN-K.ts` is the Kth live block of chapter NN; `chNN-exK.ts`
 and `chNN-exK.solution.ts` are an exercise and its solution; the
@@ -105,6 +107,7 @@ kernel's `package.json` does not carry the browser dependencies. Run
 | command | does |
 |---|---|
 | `bun run --cwd scripts sync` | regenerate the code blocks and outputs in `book/ch*.md` |
+| `bun run --cwd scripts counts` | fill in only the sizes in `book/ch*.md` (the site build runs it) |
 | `bun run --cwd scripts gen` | regenerate `book/SUMMARY.md` and `book/NOTATION.md` |
 | `bun run --cwd scripts gates` | the gates below |
 | `bun run --cwd scripts check` | `tsc` over `scripts/` and `book/tryit/` |
@@ -135,8 +138,9 @@ mdbook-katex 0.10.0).
    ([terms.json](../book/terms.json)).
 6. [NOTATION.md](../book/NOTATION.md) and
    [SUMMARY.md](../book/SUMMARY.md) equal fresh generations.
-7. Every `count` marker in the chapters and in `README.md` equals
-   `scripts/counts.ts` on the last commit.
+7. A `count` marker that differs from `scripts/counts.ts` on the last
+   commit is a warning, not a failure. `README.md` has no exact size:
+   its `<!-- under: kernel -->N<!-- /under -->` bound must hold.
 
 ## What is not claimed
 
