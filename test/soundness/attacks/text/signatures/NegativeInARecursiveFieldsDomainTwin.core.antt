@@ -1,0 +1,8 @@
+-- expect: accept
+-- Twin: the domain is closed.
+
+data Void : Type 0 where
+
+data Ok : Type 0 where
+  leaf : Ok
+  mk : ((Void → Void) → Ok) → Ok

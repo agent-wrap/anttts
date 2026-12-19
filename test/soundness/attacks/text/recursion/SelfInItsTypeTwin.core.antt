@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: no self reference.
+
+T : Type 1
+T = Type 0

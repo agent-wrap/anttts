@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: one level higher it fits.
+
+T {α} : Type (α ⊔ (α + 2))
+T = Type (α + 1)

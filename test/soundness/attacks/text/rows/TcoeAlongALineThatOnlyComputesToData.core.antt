@@ -1,0 +1,17 @@
+-- expect: reject [IllSorted] bad
+-- Row K4 of the soundness record: a written tcoe whose line is not a data type as written, but a
+-- definition that computes to one. In AnTT this broke transitivity, stability and canonicity.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+data Fin : ℕ → Type 0 where
+  fz : (n : ℕ) → Fin (suc n)
+  fs : (n : ℕ) → Fin n → Fin (suc n)
+
+IdF : (ℕ → Type 0) → ℕ → Type 0
+IdF = λ F. F
+
+bad : (n : ℕ) → Fin n → Fin n
+bad = λ n t. tcoe 0 1 (z. IdF Fin) ⟨n⟩ t

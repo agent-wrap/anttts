@@ -1,0 +1,11 @@
+-- expect: accept
+-- Twin: the let at a closed type.
+
+data Void : Type 0 where
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Ok : Type 0 where
+  mk : (let N : Type 0 = Bool in N → Void) → Ok

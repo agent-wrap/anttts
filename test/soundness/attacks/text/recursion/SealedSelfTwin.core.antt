@@ -1,0 +1,10 @@
+-- expect: accept
+-- Twin: the subtype names a constructor.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+symbol υ
+
+sealed s : Sub ℕ [Υ υ ↦ suc zero]

@@ -1,0 +1,14 @@
+-- expect: reject [BoundaryMismatch] bad
+-- A meridian goes from north to south, not from south to north.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Susp : Type 0 where
+  north : Susp
+  south : Susp
+  merid : Bool → (i : 𝕀) → Susp [i = 0 ↦ north | i = 1 ↦ south]
+
+bad : Path Susp south north
+bad = ⟨i⟩ merid true i

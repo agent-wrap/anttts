@@ -1,0 +1,14 @@
+-- expect: reject [BoundaryMismatch] f
+-- Into the interval HIT, a loop method must go from the base method back to it; seg goes lo to hi.
+
+data Itv : Type 0 where
+  lo : Itv
+  hi : Itv
+  seg : (i : 𝕀) → Itv [i = 0 ↦ lo | i = 1 ↦ hi]
+
+data S¹ : Type 0 where
+  base : S¹
+  loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
+
+f : S¹ → Itv
+f = λ x. elim S¹ {0} (λ _. Itv) lo (⟨i⟩ seg i) x

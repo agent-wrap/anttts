@@ -1,0 +1,7 @@
+-- expect: reject [NotStrictlyPositive] Bad
+-- An axiom F : Type 0 → Type 0 may be negative (F X = X → Void); F Bad must be refused.
+
+axiom F : Type 0 → Type 0
+
+data Bad : Type 0 where
+  mk : F Bad → Bad

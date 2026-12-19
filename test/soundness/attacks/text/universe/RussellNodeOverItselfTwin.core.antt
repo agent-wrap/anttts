@@ -1,0 +1,10 @@
+-- expect: accept
+-- Twin: a node indexed by a small type.
+
+data Void : Type 0 where
+
+data SET : Type 1 where
+  set : (X : Type 0) → (X → SET) → SET
+
+leaf : SET
+leaf = set Void (λ v. elim Void {1} (λ _. SET) v)

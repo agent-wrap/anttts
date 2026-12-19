@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: i = j ∧ j = k entails i = k.
+
+g : (A : Type 0) (i j k : 𝕀) (u : [i = k] → A) → [i = j ∧ j = k] → A
+g = λ A (i j k : 𝕀) u. λ [i = j ∧ j = k]. u *

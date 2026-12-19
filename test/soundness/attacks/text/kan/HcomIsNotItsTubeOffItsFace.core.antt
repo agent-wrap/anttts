@@ -1,0 +1,5 @@
+-- expect: reject [BoundaryMismatch] claim
+-- hcom equals its tube only where the face holds (H5): here i is a variable.
+
+claim : (A : Type 0) (x : A) (p : Path A x x) (i : 𝕀) → Path A (hcom 0 1 A [i = 0 ↦ k. p @ k] x) x
+claim = λ A x p (i : 𝕀). ⟨_⟩ x

@@ -1,0 +1,11 @@
+-- expect: accept
+-- Twin: the predicative start of the paradox, each universe one level up.
+
+Bot : Type 1
+Bot = (A : Type 0) → A
+
+Not : Type 0 → Type 1
+Not = λ A. A → Bot
+
+P : Type 0 → Type 1
+P = λ A. A → Type 0

@@ -1,0 +1,9 @@
+-- expect: accept
+-- Twin: it is true.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+claim : Path Bool (coe 0 1 (_. Bool) true) true
+claim = ⟨_⟩ true

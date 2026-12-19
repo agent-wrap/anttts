@@ -1,0 +1,10 @@
+-- expect: accept
+-- Twin: an element of W is equal to itself.
+
+data Void : Type 0 where
+
+data W : Type 0 where
+  w : Void → W
+
+claim : (x : W) → Path W x x
+claim = λ x. ⟨_⟩ x

@@ -1,0 +1,15 @@
+-- expect: reject [BoundaryMismatch] bad
+-- A proof of true = false from the interval HIT: the method for seg must be a path from the
+-- lo method to the hi method; ⟨_⟩ true is not a path from true to false.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Itv : Type 0 where
+  lo : Itv
+  hi : Itv
+  seg : (i : 𝕀) → Itv [i = 0 ↦ lo | i = 1 ↦ hi]
+
+bad : Path Bool true false
+bad = ⟨i⟩ elim Itv {0} (λ _. Bool) true false (⟨_⟩ true) (seg i)

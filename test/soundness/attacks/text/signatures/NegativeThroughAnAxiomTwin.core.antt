@@ -1,0 +1,11 @@
+-- expect: accept
+-- Twin: F at a closed type.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+axiom F : Type 0 → Type 0
+
+data Ok : Type 0 where
+  mk : F Bool → Ok

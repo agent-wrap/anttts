@@ -1,0 +1,6 @@
+-- expect: reject [CofibrationNotEntailed] c
+-- Sub Void [⊤ ↦ []] would be an axiom of Void: the empty system does not cover ⊤.
+
+data Void : Type 0 where
+
+sealed c : Sub Void [⊤ ↦ []]

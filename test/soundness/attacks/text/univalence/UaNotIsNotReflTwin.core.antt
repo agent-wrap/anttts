@@ -1,0 +1,21 @@
+-- expect: accept
+-- Twin: ua not equals itself.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+not : Bool → Bool
+not = λ b. elim Bool {0} (λ _. Bool) false true b
+
+IsEquivNot : Type 0
+IsEquivNot = (b : Bool) → IsContr {0} (Fiber {0} Bool Bool not b)
+
+notEquiv : IsEquivNot → Equiv {0} Bool Bool
+notEquiv = λ c. record { 0 = not; 1 = c }
+
+uaNot : IsEquivNot → Path (Type 0) Bool Bool
+uaNot = λ c. ⟨x⟩ V x Bool Bool (notEquiv c)
+
+claim : (c : IsEquivNot) → Path (Path (Type 0) Bool Bool) (uaNot c) (uaNot c)
+claim = λ c. ⟨_⟩ uaNot c

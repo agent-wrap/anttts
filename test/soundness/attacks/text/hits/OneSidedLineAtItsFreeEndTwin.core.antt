@@ -1,0 +1,10 @@
+-- expect: accept
+-- Twin: at the end with a face.
+
+data H : Type 0 where
+  a : H
+  b : H
+  p : (i : 𝕀) → H [i = 0 ↦ a]
+
+ok : Path H (p 0) a
+ok = ⟨_⟩ a

@@ -1,0 +1,9 @@
+-- expect: reject [TypeMismatch] Pick
+-- A large elimination into Type 1 needs the motive level 2: the motive λ _. Type 1 is in ℕ → Type 2.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+Pick : ℕ → Type 1
+Pick = λ n. elim ℕ {1} (λ _. Type 1) (Type 0) (λ k _. Type 0 → Type 0) n

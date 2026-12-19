@@ -1,0 +1,9 @@
+-- expect: accept
+-- Twin: the motive level 2.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+Pick : ℕ → Type 1
+Pick = λ n. elim ℕ {2} (λ _. Type 1) (Type 0) (λ k _. Type 0 → Type 0) n

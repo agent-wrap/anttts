@@ -1,0 +1,7 @@
+-- expect: reject [BoundaryMismatch] claim
+-- A type variable that happens to be empty is not known to be empty.
+
+data Void : Type 0 where
+
+claim : (A : Type 0) (p : A → Void) (x y : A) → Path A x y
+claim = λ A p x y. ⟨_⟩ x

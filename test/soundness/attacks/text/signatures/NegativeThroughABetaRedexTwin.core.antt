@@ -1,0 +1,11 @@
+-- expect: accept
+-- Twin: the redex at a closed type.
+
+data Void : Type 0 where
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Ok : Type 0 where
+  mk : the (Type 0 → Type 0) (λ X. X → Void) Bool → Ok

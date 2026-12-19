@@ -1,0 +1,16 @@
+-- expect: accept
+-- Twin: the claim under the symbol.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+symbol υf
+
+δf : ℕ → ℕ
+δf = λ n. suc (suc n)
+
+sealed f : Sub (ℕ → ℕ) [Υ υf ↦ δf]
+
+claim : [Υ υf] → Path ℕ (f zero) (suc (suc zero))
+claim = let w : [Υ υf] → Path ℕ (f zero) (suc (suc zero)) = λ [Υ υf]. ⟨_⟩ f zero in λ [Υ υf]. ⟨_⟩ f zero

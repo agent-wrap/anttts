@@ -1,0 +1,12 @@
+-- expect: reject [BoundaryMismatch] claim
+-- E5 (two elements of an empty type are equal) must not look through a seal: outside υ the
+-- sealed type E is a stuck constant, not Void.
+
+data Void : Type 0 where
+
+symbol υ
+
+sealed E : Sub (Type 0) [Υ υ ↦ Void]
+
+claim : (x y : E) → Path E x y
+claim = λ x y. ⟨_⟩ x

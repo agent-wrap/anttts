@@ -1,0 +1,10 @@
+-- expect: accept
+-- Twin: the definition comes first.
+
+data Void : Type 0 where
+
+E : Type 0
+E = Void
+
+data D : Type 0 where
+  mk : E → D

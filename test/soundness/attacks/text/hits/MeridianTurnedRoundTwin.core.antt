@@ -1,0 +1,14 @@
+-- expect: accept
+-- Twin: from north to south.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Susp : Type 0 where
+  north : Susp
+  south : Susp
+  merid : Bool → (i : 𝕀) → Susp [i = 0 ↦ north | i = 1 ↦ south]
+
+ok : Path Susp north south
+ok = ⟨i⟩ merid true i

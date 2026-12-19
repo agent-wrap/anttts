@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: along a path of types.
+
+claim : (F : 𝕀 → Type 0) → F 0 → F 1
+claim = λ F x. coe 0 1 (i. F i) x

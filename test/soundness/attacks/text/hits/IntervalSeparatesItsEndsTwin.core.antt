@@ -1,0 +1,14 @@
+-- expect: accept
+-- Twin: both ends to true.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Itv : Type 0 where
+  lo : Itv
+  hi : Itv
+  seg : (i : 𝕀) → Itv [i = 0 ↦ lo | i = 1 ↦ hi]
+
+ok : Path Bool true true
+ok = ⟨i⟩ elim Itv {0} (λ _. Bool) true true (⟨_⟩ true) (seg i)

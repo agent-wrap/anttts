@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: at α.
+
+f {α} : Type α → Type α
+f = λ A. A

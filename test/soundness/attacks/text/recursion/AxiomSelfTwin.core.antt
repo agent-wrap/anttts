@@ -1,0 +1,4 @@
+-- expect: accept
+-- Twin: no self reference.
+
+axiom a : Type 0 → Type 0

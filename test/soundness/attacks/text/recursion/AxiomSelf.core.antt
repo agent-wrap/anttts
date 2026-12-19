@@ -1,0 +1,4 @@
+-- expect: reject [UnboundName] a
+-- An axiom's type cannot name the axiom.
+
+axiom a : a → Type 0

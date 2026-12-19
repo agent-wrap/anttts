@@ -1,0 +1,5 @@
+-- expect: reject [CofibrationNotEntailed] g
+-- A cofibration variable φ holds only under [φ].
+
+g : (A : Type 0) (φ : 𝔽) (u : [φ] → A) → A
+g = λ A (φ : 𝔽) u. u *

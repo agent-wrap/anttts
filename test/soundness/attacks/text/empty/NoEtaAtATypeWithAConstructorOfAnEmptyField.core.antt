@@ -1,0 +1,10 @@
+-- expect: reject [BoundaryMismatch] claim
+-- W has a constructor (of a Void field); E5 is for declarations with no constructors.
+
+data Void : Type 0 where
+
+data W : Type 0 where
+  w : Void → W
+
+claim : (x y : W) → Path W x y
+claim = λ x y. ⟨_⟩ x

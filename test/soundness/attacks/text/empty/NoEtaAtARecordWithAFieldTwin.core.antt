@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: the empty record type has one element by η.
+
+claim : (a b : {}) → Path {} a b
+claim = λ a b. ⟨_⟩ a

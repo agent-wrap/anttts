@@ -1,0 +1,7 @@
+-- expect: reject [NotStrictlyPositive] Bad
+-- A positive but not strictly positive occurrence: ((Bad → Void) → Void) → Bad.
+
+data Void : Type 0 where
+
+data Bad : Type 0 where
+  mk : ((Bad → Void) → Void) → Bad

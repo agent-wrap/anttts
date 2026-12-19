@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: in Type 1.
+
+T : Type 1
+T = {f : Type 0}

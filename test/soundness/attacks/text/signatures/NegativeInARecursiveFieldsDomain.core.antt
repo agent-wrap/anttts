@@ -1,0 +1,7 @@
+-- expect: reject [NotStrictlyPositive] Bad
+-- The field's type ends in Bad, but its domain mentions Bad.
+
+data Void : Type 0 where
+
+data Bad : Type 0 where
+  mk : ((Bad → Void) → Bad) → Bad

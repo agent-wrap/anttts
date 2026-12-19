@@ -1,0 +1,6 @@
+-- expect: reject [IllSorted] f
+-- Row K1 of the soundness record: under a face that cannot hold, a DIMENSION where a term is asked for
+-- is still refused (text under a dead face is walked like any other).
+
+f : (A : Type 0) (i : 𝕀) → [i = 0 ∧ i = 1] → A
+f = λ A (i : 𝕀). λ [i = 0 ∧ i = 1]. i

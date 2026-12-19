@@ -1,0 +1,16 @@
+-- expect: reject [BoundaryMismatch] claim
+-- Under Υ υf ∨ i = 0 the seal does not open (only one disjunct gives the symbol).
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+symbol υf
+
+δf : ℕ → ℕ
+δf = λ n. suc (suc n)
+
+sealed f : Sub (ℕ → ℕ) [Υ υf ↦ δf]
+
+claim : (i : 𝕀) → [Υ υf ∨ i = 0] → Path (ℕ → ℕ) f δf
+claim = λ (i : 𝕀). λ [Υ υf ∨ i = 0]. ⟨_⟩ δf

@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: under [φ ∧ φ].
+
+g : (A : Type 0) (φ : 𝔽) (u : [φ] → A) → [φ ∧ φ] → A
+g = λ A (φ : 𝔽) u. λ [φ ∧ φ]. u *

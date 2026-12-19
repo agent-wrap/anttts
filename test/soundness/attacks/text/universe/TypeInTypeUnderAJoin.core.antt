@@ -1,0 +1,6 @@
+-- expect: reject [TypeMismatch] T
+-- α ⊔ (α + 1) is α + 1, and Type (α + 1) lives in Type (α + 2), not in Type (α + 1).
+-- A level normal form that dropped the join would make Type ℓ : Type ℓ.
+
+T {α} : Type (α ⊔ (α + 1))
+T = Type (α + 1)

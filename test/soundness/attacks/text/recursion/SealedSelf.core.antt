@@ -1,0 +1,10 @@
+-- expect: reject [UnboundName] s
+-- A sealed constant's subtype cannot name the constant.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+symbol υ
+
+sealed s : Sub ℕ [Υ υ ↦ suc s]

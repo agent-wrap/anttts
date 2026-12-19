@@ -1,0 +1,7 @@
+-- expect: reject [NotStrictlyPositive] Bad
+-- The field type (the (Type 0 → Type 0) (λ X. X → Void)) Bad computes to Bad → Void.
+
+data Void : Type 0 where
+
+data Bad : Type 0 where
+  mk : the (Type 0 → Type 0) (λ X. X → Void) Bad → Bad

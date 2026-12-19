@@ -1,0 +1,5 @@
+-- expect: reject [TypeMismatch] T
+-- A structural record with a field in Type 0 is in Type 1.
+
+T : Type 0
+T = {f : Type 0}

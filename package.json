@@ -10,7 +10,8 @@
     "gate": "bun run test/gate.ts",
     "trusted-lines": "bun run test/trusted-lines.ts",
     "rules": "bun run test/rules.ts",
-    "load-export": "bun run test/load-export.ts"
+    "load-export": "bun run test/load-export.ts",
+    "soundness:attacks": "bun run test/soundness/attacks/run.ts --quiet && bun test test/soundness/attacks/doors.test.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",

@@ -1,0 +1,9 @@
+-- expect: accept
+-- Twin: the let names a constructor.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+loop : ℕ
+loop = let x : ℕ = zero in x

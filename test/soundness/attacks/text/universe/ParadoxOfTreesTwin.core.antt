@@ -1,0 +1,6 @@
+-- expect: accept
+-- Twin: both sorts in Type 1.
+
+data S | Big : Type 1 where
+  mkBig : (X : Type 0) → (X → S) → Big
+  mkS   : Big → S

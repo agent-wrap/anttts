@@ -1,0 +1,9 @@
+-- expect: reject [TypeMismatch] bad
+-- With both sorts honestly in Type 1, a Big node cannot range over S, which is not in Type 0.
+
+data S | Big : Type 1 where
+  mkBig : (X : Type 0) → (X → S) → Big
+  mkS   : Big → S
+
+bad : Big
+bad = mkBig S (λ s. s)

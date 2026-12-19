@@ -1,0 +1,13 @@
+-- expect: accept
+-- Twin: the line is the data type as written.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+data Fin : ℕ → Type 0 where
+  fz : (n : ℕ) → Fin (suc n)
+  fs : (n : ℕ) → Fin n → Fin (suc n)
+
+ok : (n : ℕ) → Fin n → Fin n
+ok = λ n t. tcoe 0 1 (z. Fin) ⟨n⟩ t

@@ -1,0 +1,11 @@
+-- expect: reject [BoundaryMismatch] claim
+-- E5 is a rule at an empty type only: a variable of Void in context makes no two Bool equal.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Void : Type 0 where
+
+claim : (y : Void) → Path Bool true false
+claim = λ y. ⟨_⟩ true

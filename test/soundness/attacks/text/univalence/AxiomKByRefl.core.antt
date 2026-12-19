@@ -1,0 +1,6 @@
+-- expect: reject [BoundaryMismatch] K
+-- Axiom K (every loop is refl) is false with univalence; a kernel that proves it by refl at a
+-- variable loop is unsound.
+
+K : (A : Type 0) (x : A) (p : Path A x x) → Path (Path A x x) p (⟨_⟩ x)
+K = λ A x p. ⟨_⟩ p

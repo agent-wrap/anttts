@@ -1,0 +1,6 @@
+-- expect: reject [InvalidSignature] SET
+-- Russell's paradox by trees (cctt's tests/Russell): a node over an index type X : Type 0
+-- cannot be a small type, because the field X : Type 0 lives in Type 1.
+
+data SET : Type 0 where
+  set : (X : Type 0) → (X → SET) → SET

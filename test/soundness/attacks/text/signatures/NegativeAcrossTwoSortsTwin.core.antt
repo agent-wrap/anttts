@@ -1,0 +1,9 @@
+-- expect: accept
+-- Twin: strictly positive across the two sorts.
+
+data Void : Type 0 where
+
+data A | B : Type 0 where
+  leafA : A
+  mkA : (Void → B) → A
+  mkB : A → B

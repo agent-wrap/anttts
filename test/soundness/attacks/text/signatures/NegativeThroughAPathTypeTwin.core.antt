@@ -1,0 +1,9 @@
+-- expect: accept
+-- Twin: a path type of a closed type, in Type 1.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Ok : Type 1 where
+  mk : Path (Type 0) Bool Bool → Ok

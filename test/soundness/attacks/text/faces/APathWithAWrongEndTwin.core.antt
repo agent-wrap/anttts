@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: from x to x.
+
+f : (A : Type 0) (x y : A) → Path A x x
+f = λ A x y. ⟨_⟩ x

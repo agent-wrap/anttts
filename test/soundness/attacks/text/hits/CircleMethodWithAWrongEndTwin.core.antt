@@ -1,0 +1,14 @@
+-- expect: accept
+-- Twin: the constant loop at lo.
+
+data Itv : Type 0 where
+  lo : Itv
+  hi : Itv
+  seg : (i : 𝕀) → Itv [i = 0 ↦ lo | i = 1 ↦ hi]
+
+data S¹ : Type 0 where
+  base : S¹
+  loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
+
+f : S¹ → Itv
+f = λ x. elim S¹ {0} (λ _. Itv) lo (⟨_⟩ lo) x

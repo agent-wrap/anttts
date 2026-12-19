@@ -1,0 +1,9 @@
+-- expect: reject [BoundaryMismatch] claim
+-- coe at a closed data type is the identity; it does not turn true into false.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+claim : Path Bool (coe 0 1 (_. Bool) true) false
+claim = ⟨_⟩ false

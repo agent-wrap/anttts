@@ -1,0 +1,5 @@
+-- expect: reject [BoundaryMismatch] f
+-- A tube must agree with the cap at r: y is not x.
+
+f : (A : Type 0) (x y : A) (i : 𝕀) → A
+f = λ A x y (i : 𝕀). hcom 0 1 A [i = 0 ↦ j. y] x

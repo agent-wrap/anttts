@@ -1,0 +1,7 @@
+-- expect: reject [InvalidSignature] S
+-- signatures.md R6, the paradox of trees: S small and Big large in one declaration, mkS : Big → S.
+-- The kernel has one universe per declaration, so the field X : Type 0 of mkBig does not fit Type 0.
+
+data S | Big : Type 0 where
+  mkBig : (X : Type 0) → (X → S) → Big
+  mkS   : Big → S

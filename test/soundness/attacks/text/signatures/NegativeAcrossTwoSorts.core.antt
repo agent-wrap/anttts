@@ -1,0 +1,8 @@
+-- expect: reject [NotStrictlyPositive] A
+-- A mutual declaration: A occurs negatively in a field of A through B.
+
+data Void : Type 0 where
+
+data A | B : Type 0 where
+  mkA : (B → Void) → A
+  mkB : A → B

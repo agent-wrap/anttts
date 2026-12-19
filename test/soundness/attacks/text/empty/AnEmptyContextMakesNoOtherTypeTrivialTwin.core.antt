@@ -1,0 +1,7 @@
+-- expect: accept
+-- Twin: two elements of Void are equal.
+
+data Void : Type 0 where
+
+claim : (x y : Void) → Path Void x y
+claim = λ x y. ⟨_⟩ x

@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: at i = 0 it is the tube at 1.
+
+claim : (A : Type 0) (x : A) (p : Path A x x) → Path A (hcom 0 1 A [0 = 0 ↦ k. p @ k] x) (p @ 1)
+claim = λ A x p. ⟨_⟩ x

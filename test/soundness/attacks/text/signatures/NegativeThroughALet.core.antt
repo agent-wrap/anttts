@@ -1,0 +1,7 @@
+-- expect: reject [NotStrictlyPositive] Bad
+-- A let in the field type hides the negative occurrence.
+
+data Void : Type 0 where
+
+data Bad : Type 0 where
+  mk : (let N : Type 0 = Bad in N → Void) → Bad

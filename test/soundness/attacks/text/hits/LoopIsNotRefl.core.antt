@@ -1,0 +1,9 @@
+-- expect: reject [BoundaryMismatch] bad
+-- The loop is not the constant path; a kernel that took them as equal would prove the circle a set.
+
+data S¹ : Type 0 where
+  base : S¹
+  loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
+
+bad : Path (Path S¹ base base) (⟨i⟩ loop i) (⟨_⟩ base)
+bad = ⟨_⟩ ⟨i⟩ loop i

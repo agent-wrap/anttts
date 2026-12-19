@@ -1,0 +1,5 @@
+-- expect: reject [BoundaryMismatch] claim
+-- Coercion along a constant line of a type variable is stuck (no regularity), also at Π.
+
+claim : (A B : Type 0) (f : A → B) → Path (A → B) (coe 0 1 (_. A → B) f) f
+claim = λ A B f. ⟨_⟩ f

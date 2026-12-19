@@ -1,0 +1,5 @@
+-- expect: reject [BoundaryMismatch] f
+-- The constant path at x is not a path from x to y.
+
+f : (A : Type 0) (x y : A) → Path A x y
+f = λ A x y. ⟨_⟩ x

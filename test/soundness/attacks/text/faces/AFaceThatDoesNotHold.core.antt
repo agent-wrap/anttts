@@ -1,0 +1,5 @@
+-- expect: reject [CofibrationNotEntailed] g
+-- A partial element on i = 0 applied with no hypothesis.
+
+g : (A : Type 0) (i : 𝕀) (u : [i = 0] → A) → A
+g = λ A (i : 𝕀) u. u *

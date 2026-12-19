@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: a loop equals itself.
+
+K : (A : Type 0) (x : A) (p : Path A x x) → Path (Path A x x) p p
+K = λ A x p. ⟨_⟩ p

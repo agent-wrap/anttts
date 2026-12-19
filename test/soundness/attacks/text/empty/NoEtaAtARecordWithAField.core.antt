@@ -1,0 +1,9 @@
+-- expect: reject [BoundaryMismatch] claim
+-- The η law of records compares the fields: two records of a Bool are not equal.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+claim : (a b : {x : Bool}) → Path {x : Bool} a b
+claim = λ a b. ⟨_⟩ a

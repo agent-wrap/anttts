@@ -1,0 +1,9 @@
+-- expect: reject [BoundaryMismatch] bad
+-- loop i is base only at i = 0 and i = 1, not at a variable i.
+
+data S¹ : Type 0 where
+  base : S¹
+  loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
+
+bad : (i : 𝕀) → Path S¹ (loop i) base
+bad = λ (i : 𝕀). ⟨_⟩ base

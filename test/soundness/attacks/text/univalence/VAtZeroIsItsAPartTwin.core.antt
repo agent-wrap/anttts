@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: it is A.
+
+claim : (A B : Type 0) (e : Equiv {0} A B) → Path (Type 0) (V 0 A B e) A
+claim = λ A B e. ⟨_⟩ A

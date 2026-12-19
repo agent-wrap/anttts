@@ -1,0 +1,11 @@
+-- expect: accept
+-- Twin: under υ, V is Void and E5 holds.
+
+data Void : Type 0 where
+
+symbol υ
+
+sealed E : Sub (Type 0) [Υ υ ↦ Void]
+
+claim : [Υ υ] → (x y : E) → Path E x y
+claim = λ [Υ υ]. λ x y. ⟨_⟩ x

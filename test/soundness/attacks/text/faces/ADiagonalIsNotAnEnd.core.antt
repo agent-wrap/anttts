@@ -1,0 +1,5 @@
+-- expect: reject [CofibrationNotEntailed] g
+-- i = j does not entail j = 0.
+
+g : (A : Type 0) (i j : 𝕀) (u : [j = 0] → A) → [i = j] → A
+g = λ A (i j : 𝕀) u. λ [i = j]. u *

@@ -1,0 +1,10 @@
+-- expect: reject [NotStrictlyPositive] Bad
+-- Neg Bad unfolds to Bad → Void: the sort occurs negatively behind a definition.
+
+data Void : Type 0 where
+
+Neg : Type 0 → Type 0
+Neg = λ X. X → Void
+
+data Bad : Type 0 where
+  mk : Neg Bad → Bad

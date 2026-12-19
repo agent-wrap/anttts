@@ -1,0 +1,5 @@
+-- expect: reject [UnboundName] T
+-- A definition is not in scope in its own type.
+
+T : T → Type 0
+T = λ x. Type 0

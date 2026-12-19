@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: the same declaration in Type 1.
+
+data SET : Type 1 where
+  set : (X : Type 0) → (X → SET) → SET

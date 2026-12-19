@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: the identity at one level.
+
+lift : Type 0 → Type 0
+lift = λ A. A

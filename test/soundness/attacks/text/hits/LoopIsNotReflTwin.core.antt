@@ -1,0 +1,9 @@
+-- expect: accept
+-- Twin: the loop equals itself.
+
+data S¹ : Type 0 where
+  base : S¹
+  loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
+
+ok : Path (Path S¹ base base) (⟨i⟩ loop i) (⟨i⟩ loop i)
+ok = ⟨_⟩ ⟨i⟩ loop i

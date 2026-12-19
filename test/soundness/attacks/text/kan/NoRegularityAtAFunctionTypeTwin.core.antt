@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: coe from 0 to 0 is the identity.
+
+claim : (A B : Type 0) (f : A → B) → Path (A → B) (coe 0 0 (_. A → B) f) f
+claim = λ A B f. ⟨_⟩ f

@@ -1,0 +1,8 @@
+-- expect: accept
+-- Twin: strictly positive, an infinitary field (Void → Bad) → Bad.
+
+data Void : Type 0 where
+
+data Ok : Type 0 where
+  leaf : Ok
+  mk : (Void → Ok) → Ok

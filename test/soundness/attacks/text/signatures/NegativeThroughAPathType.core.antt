@@ -1,0 +1,5 @@
+-- expect: reject [NotStrictlyPositive] Bad
+-- The sort as a TERM in an external field (an element of Type 0 in a path type).
+
+data Bad : Type 0 where
+  mk : Path (Type 0) Bad Bad → Bad

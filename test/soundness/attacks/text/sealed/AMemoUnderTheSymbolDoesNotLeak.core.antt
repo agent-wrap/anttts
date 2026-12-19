@@ -1,0 +1,17 @@
+-- expect: reject [BoundaryMismatch] claim
+-- Row J1 of the soundness record, in the TypeScript kernel: f zero is computed under the symbol
+-- in the let, then compared outside it.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+symbol υf
+
+δf : ℕ → ℕ
+δf = λ n. suc (suc n)
+
+sealed f : Sub (ℕ → ℕ) [Υ υf ↦ δf]
+
+claim : Path ℕ (f zero) (suc (suc zero))
+claim = let w : [Υ υf] → Path ℕ (f zero) (suc (suc zero)) = λ [Υ υf]. ⟨_⟩ f zero in ⟨_⟩ f zero

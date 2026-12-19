@@ -1,0 +1,5 @@
+-- expect: reject [TypeMismatch] ua
+-- V needs an equivalence; a bare function would give a path between any two types.
+
+ua : (A B : Type 0) → (A → B) → Path (Type 0) A B
+ua = λ A B f. ⟨i⟩ V i A B f

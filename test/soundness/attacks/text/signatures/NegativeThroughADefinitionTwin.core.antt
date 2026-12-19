@@ -1,0 +1,14 @@
+-- expect: accept
+-- Twin: Neg at another type is an external field.
+
+data Void : Type 0 where
+
+Neg : Type 0 → Type 0
+Neg = λ X. X → Void
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+data Ok : Type 0 where
+  mk : Neg Bool → Ok

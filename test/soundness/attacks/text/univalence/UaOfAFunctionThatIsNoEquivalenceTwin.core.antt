@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: with an equivalence.
+
+ua : (A B : Type 0) → Equiv {0} A B → Path (Type 0) A B
+ua = λ A B e. ⟨i⟩ V i A B e

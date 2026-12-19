@@ -1,0 +1,9 @@
+-- expect: reject [UnboundName] loop
+-- A definition is not in scope in its own body, also under a let.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+loop : ℕ
+loop = let x : ℕ = loop in x

@@ -1,0 +1,8 @@
+-- expect: accept
+-- Twin: P at its own levels, applied once.
+
+P : Type 0 → Type 1
+P = λ A. A → Type 0
+
+U : Type 1
+U = (X : Type 0) → (P X → X) → P X

@@ -1,0 +1,8 @@
+-- expect: reject [UnboundName] D
+-- A data declaration cannot name a definition that comes after it (no mutual recursion with definitions).
+
+data D : Type 0 where
+  mk : E → D
+
+E : Type 0
+E = D

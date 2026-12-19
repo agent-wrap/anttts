@@ -1,0 +1,11 @@
+-- expect: accept
+-- Twin: a Big node over a small type.
+
+data Void : Type 0 where
+
+data S | Big : Type 1 where
+  mkBig : (X : Type 0) → (X → S) → Big
+  mkS   : Big → S
+
+node : Big
+node = mkBig Void (λ v. elim Void {1} (λ _. S) v)

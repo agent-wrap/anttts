@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: one level below the cap.
+
+T : Type 16777216
+T = Type 16777215

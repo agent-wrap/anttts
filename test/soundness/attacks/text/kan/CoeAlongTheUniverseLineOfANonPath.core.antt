@@ -1,0 +1,9 @@
+-- expect: reject [ExpectedDimension] claim
+-- A line of types must be a line: coe along a function from Bool cannot be written.
+
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+claim : (F : Bool → Type 0) → F true → F false
+claim = λ F x. coe 0 1 (i. F i) x

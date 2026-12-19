@@ -1,0 +1,8 @@
+-- expect: reject [TypeMismatch] bad
+-- With SET in Type 1 (honest), the paradox needs a node indexed by SET itself, and SET is not in Type 0.
+
+data SET : Type 1 where
+  set : (X : Type 0) → (X → SET) → SET
+
+bad : SET
+bad = set SET (λ x. x)

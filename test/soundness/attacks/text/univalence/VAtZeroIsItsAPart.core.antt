@@ -1,0 +1,5 @@
+-- expect: reject [BoundaryMismatch] claim
+-- V 0 A B e is A, not B.
+
+claim : (A B : Type 0) (e : Equiv {0} A B) → Path (Type 0) (V 0 A B e) B
+claim = λ A B e. ⟨_⟩ B

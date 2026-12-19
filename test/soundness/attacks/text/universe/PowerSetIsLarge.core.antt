@@ -1,0 +1,9 @@
+-- expect: reject [TypeMismatch] U
+-- The second step of Hurkens' paradox at honest levels: P X = X → Type 0 is in Type 1,
+-- so P (P X) cannot be formed with P : Type 0 → Type 1.
+
+P : Type 0 → Type 1
+P = λ A. A → Type 0
+
+U : Type 1
+U = (X : Type 0) → (P (P X) → X) → P (P X)

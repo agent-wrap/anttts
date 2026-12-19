@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: the square constant at x.
+
+f : (A : Type 0) (x y : A) → Ext (i j. A) [i = 0 ↦ x | j = 1 ↦ x]
+f = λ A x y. ⟨i j⟩ x

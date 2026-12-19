@@ -1,0 +1,5 @@
+-- expect: reject [CofibrationNotEntailed] f
+-- A split under i = 0 ∨ i = 1 with a component for i = 0 alone does not cover the hypothesis.
+
+f : (A : Type 0) (x y : A) (i : 𝕀) → [i = 0 ∨ i = 1] → A
+f = λ A x y (i : 𝕀). λ [i = 0 ∨ i = 1]. [i = 0 ↦ x]

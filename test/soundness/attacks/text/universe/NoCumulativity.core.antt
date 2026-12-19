@@ -1,0 +1,5 @@
+-- expect: reject [TypeMismatch] lift
+-- Universes are not cumulative: an element of Type 0 is not an element of Type 1.
+
+lift : Type 0 → Type 1
+lift = λ A. A

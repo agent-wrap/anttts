@@ -1,0 +1,8 @@
+-- expect: accept
+-- Twin: at ⊤ with a real term.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+sealed c : Sub ℕ [⊤ ↦ zero]

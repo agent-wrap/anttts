@@ -1,0 +1,10 @@
+-- expect: reject [BoundaryMismatch] bad
+-- A path constructor with one face: its other end is free, not the other point.
+
+data H : Type 0 where
+  a : H
+  b : H
+  p : (i : 𝕀) → H [i = 0 ↦ a]
+
+bad : Path H (p 1) b
+bad = ⟨_⟩ b
