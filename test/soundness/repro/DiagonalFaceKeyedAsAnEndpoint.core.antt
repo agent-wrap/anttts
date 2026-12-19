@@ -1,0 +1,8 @@
+-- expect: accept
+-- Found by test/soundness/fuzz (seed 1, area hits). A boundary with the faces `x = 1` and `y = x` is valid
+-- (docs/kernel/hits.md, "Any set of such faces is a boundary"), and AnTT accepts it. This repository's kernel
+-- refused it as "the same face is given twice": boundary.ts `faceKey` wrote both faces as `0=1` (dimension 0
+-- equal to the endpoint 1, and dimension 0 equal to dimension 1). Fixed in 42c3e64.
+data S : Type 0 where
+  pt : S
+  sq : (x y : 𝕀) → S [x = 1 ↦ pt | y = x ↦ pt]

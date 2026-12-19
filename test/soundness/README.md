@@ -1,0 +1,46 @@
+# Soundness tests (tester B)
+
+These tests look for a wrong yes in the kernel in `src/kernel/`: a text that it accepts and that it must refuse. They do not prove soundness. They only make some kinds of fault less likely.
+
+## Differential fuzzing (`fuzz/`)
+
+`fuzz/mutate.ts` makes small, seeded changes to AnTT's fixtures. It edits tokens only: a name becomes another name in view (another variable, so another de Bruijn index), a mark `x@1`, a level or an endpoint, a face's connective, `⊤`/`⊥`, a dimension in a face, an argument is dropped, swapped or written twice, a face of a system or a field of a record is dropped or moved, or a term is replaced by another term of the same text.
+
+`fuzz/run.ts` sends each mutant to this repository's kernel (in process) and to AnTT's `antt check` (a child process), and sorts the answers:
+
+| class | meaning |
+|---|---|
+| `ts-yes-antt-no` | this kernel accepts, AnTT refuses: a possible wrong yes here (highest priority) |
+| `antt-yes-ts-no` | AnTT accepts, this kernel refuses: a fault in one of them, or another reading of the rules |
+| `both-accept`, `both-reject`, `both-reject-other-kind` | the two agree on the verdict |
+| `limit` | a side met a limit (steps, time, stack) and the other did not refuse |
+| `crash` | a side crashed |
+
+Each fixture's mutants come from the run's seed and the fixture's path, so a run repeats.
+
+```sh
+# once: AnTT's binary (the crate `antt`; `antt-cli` is a library)
+cd /Users/david/Desktop/dev/rattle/antt && cargo build --release -p antt --bin antt
+
+cd /Users/david/Desktop/dev/anttts
+bun run soundness:fuzz -- --seed=1 --accept=100 --reject=20     # about 9 minutes, 4 workers
+bun run soundness:fuzz -- --seed=2 --area=hits --accept=300     # one area
+```
+
+Options: `--seed`, `--accept` and `--reject` (mutants per fixture), `--workers` (at most 4), `--area`, `--only`, `--max-files`, `--out` (default `/tmp/anttts-fuzz`), `--ts-steps` (default 20,000,000 per item), `--antt-steps`, `--antt-timeout` (ms), `--hang` (s), `--antt` (the binary). The run writes `results.jsonl`, `summary.txt` and `finds/<class>/NNNN.core.antt` (each with the mutant, what changed, and both answers) in the output folder.
+
+A core file with axioms is "refused" by `antt check` unless each axiom is named in `--allow-axioms`. The fuzzer counts a run whose only errors are `AxiomNotAccepted` as a yes, because the kernel admitted every item.
+
+## Laws (`laws/`)
+
+`laws/laws.ts` checks laws on well-typed terms: every definition of a corpus, and terms made from them by their types (an application to an argument of the domain type or to an endpoint, `@` at endpoints, `out_s`, a projection). The laws are listed at the top of the file: subject reduction, conversion is reflexive, symmetric and transitive, read-back is stable, substitution keeps types, faces agree with typing, and checks of a path or a system hold exactly when the two ends convert. The substitution and the α-equality are written in the harness, not taken from the kernel.
+
+```sh
+bun run soundness:laws -- --seed=1                      # every accepted fixture
+bun run soundness:laws-std -- --seed=1 --std-seeds=2000 # AnTT's std export (see TASK-1 notes for /tmp/antt-std.export)
+bun test test/soundness/                                # the unit tests and a sample of the laws
+```
+
+## Reproducers
+
+`repro/` holds the minimal texts of the faults that these tests found, one file each, with what both kernels say. `repro.test.ts` holds each one to its expected verdict (skipped while the fault is open).
