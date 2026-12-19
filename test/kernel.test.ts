@@ -91,10 +91,44 @@ describe("kernel", () => {
     expect(kind(k.addDefinition({ name: "x", levelParams: [], type: Nat, body: lam("y", v(0)) }))).toBe("ExpectedFunction");
     expect(kind(k.addDefinition({ name: "x", levelParams: [], type: type(L0), body: type(L0) }))).toBe("TypeMismatch");
     expect(kind(k.addDefinition({ name: "x", levelParams: [], type: Nat, body: v(0) }))).toBe("UnboundVariable");
+    for (const index of [-1, 0.5, Number.NaN]) {
+      expect(kind(k.addDefinition({ name: "x", levelParams: [], type: arrow(Nat, arrow(Nat, Nat)), body: lam("a", lam("b", v(index))) }))).toBe("UnboundVariable");
+    }
     expect(kind(k.addDefinition({ name: "x", levelParams: [], type: Nat, body: { tag: "Meta", id: 1 } }))).toBe("MetaInKernel");
     expect(kind(k.addDefinition({ name: "Nat", levelParams: [], type: Nat, body: zero }))).toBe("DuplicateDefinition");
     expect(kind(k.addDefinition({ name: "x", levelParams: [], type: type(levelParam(0)), body: Nat }))).toBe("LevelScope");
     expect(kind(k.addDefinition({ name: "x", levelParams: [], type: Nat, body: { tag: "Con", sort: "Nat", con: "suc", args: [] } }))).toBe("ConstructorArity");
+  });
+
+  // A level that is not a saturated normal form of whole numbers breaks level
+  // arithmetic: at a constant of -2⁶⁰, ℓ + 1 is ℓ and Type ℓ : Type ℓ, from
+  // which Hurkens' paradox proves every type.
+  test("a level that cannot be written is refused wherever it stands", () => {
+    const k = withNat();
+    const kind = (r: ReturnType<Kernel["addDefinition"]>) => (r.ok ? "ok" : r.kind);
+    const raw = (base: number, terms: { param: number; offset: number }[] = []) => ({ base, terms });
+    const typeInType = (l: ReturnType<typeof raw>, levelParams: string[] = []) =>
+      kind(k.addDefinition({ name: "x", levelParams, type: type(l), body: type(l) }));
+    for (const base of [-(2 ** 60), -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 2 ** 24 + 1, 2 ** 60]) {
+      expect(typeInType(raw(base))).toBe("LevelTooLarge");
+    }
+    expect(typeInType(raw(2 ** 24))).toBe("TypeMismatch");
+    const one = ["a", "b"];
+    expect(typeInType(raw(3, [{ param: 0, offset: -(2 ** 60) }]), one)).toBe("LevelTooLarge");
+    expect(typeInType(raw(3, [{ param: 0, offset: 0.5 }]), one)).toBe("LevelTooLarge");
+    expect(typeInType(raw(0, [{ param: 0, offset: 1 }]), one)).toBe("LevelTooLarge");
+    expect(typeInType(raw(1, [{ param: -1, offset: 0 }]), one)).toBe("LevelScope");
+    expect(typeInType(raw(1, [{ param: 0.5, offset: 0 }]), one)).toBe("LevelScope");
+    expect(typeInType(raw(1, [{ param: 2, offset: 0 }]), one)).toBe("LevelScope");
+    expect(typeInType(raw(1, [{ param: 1, offset: 0 }, { param: 0, offset: 0 }]), one)).toBe("LevelScope");
+    expect(typeInType(raw(1, [{ param: 0, offset: 0 }, { param: 0, offset: 1 }]), one)).toBe("LevelScope");
+    // the same in a level argument, and in the universe of a data and of a record declaration
+    const id = pi("A", type(levelParam(0)), arrow(v(0), v(0)));
+    expect(k.addDefinition({ name: "id", levelParams: ["a"], type: id, body: lam("A", lam("y", v(0))) })).toEqual({ ok: true });
+    const idAt = (l: ReturnType<typeof raw>) => ({ tag: "Def" as const, name: "id", levels: [l] });
+    expect(kind(k.addDefinition({ name: "x", levelParams: [], type: Nat, body: app(idAt(raw(-1)), Nat, zero) }))).toBe("LevelTooLarge");
+    expect(kind(k.addData({ levelParams: [], universe: raw(-(2 ** 60)), params: [], sorts: [{ name: "B", indices: [] }], cons: [] }))).toBe("LevelTooLarge");
+    expect(kind(k.addRecord({ name: "R", levelParams: [], universe: raw(0.5), params: [], fields: [] }))).toBe("LevelTooLarge");
   });
 });
 

@@ -8,6 +8,8 @@
  * (rule T3), so the kernel never needs a solver for levels.
  */
 
+import { fail } from "./error.ts";
+
 export interface LevelTerm {
   /** The position of a level parameter among the enclosing item's level parameters. */
   readonly param: number;
@@ -30,8 +32,16 @@ export function levelParam(param: number, offset = 0): Level {
   return { base: offset, terms: [{ param, offset }] };
 }
 
+/**
+ * The bound on every level the kernel computes (AnTT's `Level::LIMIT` is
+ * 2⁶²). Below 2⁵² the sum of two levels is still an exact JavaScript number.
+ */
+export const LEVEL_LIMIT = 2 ** 52;
+
 /** ℓ + k (T5.1). */
 export function levelSucc(l: Level, k = 1): Level {
+  // saturated: the base bounds every offset
+  if (l.base + k > LEVEL_LIMIT) fail("LevelTooLarge", `a level above ${LEVEL_LIMIT} arises`);
   return {
     base: l.base + k,
     terms: l.terms.map((t) => ({ param: t.param, offset: t.offset + k })),
@@ -90,10 +100,6 @@ export function levelInst(l: Level, args: readonly Level[] | null): Level {
   return result;
 }
 
-/** The greatest parameter a level mentions, or -1. */
-export function levelScope(l: Level): number {
-  return l.terms.reduce((m, t) => Math.max(m, t.param), -1);
-}
 
 export function showLevel(l: Level, names: readonly string[] = []): string {
   const parts: string[] = [];

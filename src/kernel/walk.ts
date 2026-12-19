@@ -7,7 +7,7 @@
  */
 
 import { fail } from "./error.ts";
-import { LEVEL_INPUT_MAX, levelScope, type Level } from "./level.ts";
+import { LEVEL_INPUT_MAX, type Level } from "./level.ts";
 import type { Globals } from "./globals.ts";
 import type { Face, Term } from "./term.ts";
 
@@ -23,11 +23,29 @@ export type Place = "t" | "K" | "D" | "N" | "r" | "φ";
 /** The variables in scope, nearest first. */
 type Scope = { readonly cls: VarClass; readonly rest: Scope } | null;
 
+/** Whether `n` is a whole number from 0 to `most`; NaN, ±∞ and fractions are not. */
+const wholeUpTo = (n: number, most: number): boolean => Number.isInteger(n) && n >= 0 && n <= most;
+
+/**
+ * A level as written: in the saturated normal form of level.ts, with whole
+ * numbers only, and small (`Level::INPUT_MAX`). AnTT's `u64` storage and
+ * private constructors make anything else unwritable; here a reader hands
+ * over plain objects, and level arithmetic and `levelEq` are sound only on
+ * normal forms (a constant of -2⁶⁰ is its own successor: Type : Type).
+ */
 export function walkLevel(l: Level, levelParams: number): void {
-  if (l.base > LEVEL_INPUT_MAX || l.terms.some((t) => t.offset > LEVEL_INPUT_MAX)) {
-    fail("LevelTooLarge", `a level above ${LEVEL_INPUT_MAX} cannot be written`);
+  if (!wholeUpTo(l.base, LEVEL_INPUT_MAX)) {
+    fail("LevelTooLarge", `a level is written with whole numbers from 0 to ${LEVEL_INPUT_MAX}, not ${l.base}`);
   }
-  if (levelScope(l) >= levelParams) fail("LevelScope", "a level parameter that is not in scope");
+  let last = -1;
+  for (const t of l.terms) {
+    if (!wholeUpTo(t.param, levelParams - 1)) fail("LevelScope", `level parameter ${t.param} is not in scope`);
+    if (t.param <= last) fail("LevelScope", "the parameters of a level are not each written once, in increasing order");
+    if (!wholeUpTo(t.offset, l.base)) {
+      fail("LevelTooLarge", `an offset of a level is a whole number from 0 to its constant ${l.base}, not ${t.offset}`);
+    }
+    last = t.param;
+  }
 }
 
 function walkLevels(levels: readonly Level[], want: number, levelParams: number, what: string): void {
@@ -105,8 +123,8 @@ function walkAt(g: Globals, t: Term, scope: Scope, levelParams: number, place: P
   };
   switch (t.tag) {
     case "Var": {
-      const cls = classOf(scope, t.index);
-      if (t.index < 0 || cls === undefined) return fail("UnboundVariable", `variable ${t.index} is not bound`);
+      const cls = Number.isInteger(t.index) && t.index >= 0 ? classOf(scope, t.index) : undefined;
+      if (cls === undefined) return fail("UnboundVariable", `variable ${t.index} is not bound`);
       const fits =
         cls === "term" ? takesTerm(place)
         : cls === "dim" ? place === "r" || place === "N"
