@@ -12,6 +12,7 @@
  * shared.
  */
 
+import type { Branch } from "./cof.ts";
 import { internal } from "./error.ts";
 import { elimFrame, force, later } from "./eval.ts";
 import type { Globals } from "./globals.ts";
@@ -47,9 +48,16 @@ export function dimSubst(g: Globals, z: Val, w: Val): DimSubst {
   if (zv.tag !== "Neu" || zv.head.tag !== "Var") return internal("a substitution for what is not a dimension variable");
   const level = zv.head.level;
   if (isVar(force(w), level)) return { val: (v) => v, tube: (t) => t, line: (l) => l };
-  const memo = new WeakMap<Val, Val>();
+  // what a value computes to depends on the branch (a Kan head rebuilt here may compute under a face),
+  // and closures that keep this substitution are read later under other branches
+  const memos = new WeakMap<Branch, WeakMap<Val, Val>>();
 
   const val = (v: Val): Val => {
+    let memo = memos.get(g.branch);
+    if (memo === undefined) {
+      memo = new WeakMap();
+      memos.set(g.branch, memo);
+    }
     const known = memo.get(v);
     if (known !== undefined) return known;
     const r = go(v);
