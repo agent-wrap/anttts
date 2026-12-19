@@ -194,7 +194,7 @@ This kernel states only the rules. AnTT's judge also has *devices* that make it 
 | ids | AnTT | TypeScript | Rust (judge-rules.md) |
 |---|---|---|---|
 | <a id="d1"></a>D1, <a id="d2"></a>D2, <a id="d3"></a>D3, <a id="d4"></a>D4, <a id="d5"></a>D5, <a id="d6"></a>D6, <a id="d7"></a>D7, <a id="d8"></a>D8, <a id="d9"></a>D9, <a id="d10"></a>D10, <a id="d11"></a>D11, <a id="d12"></a>D12, <a id="d13"></a>D13, <a id="d14"></a>D14, <a id="d15"></a>D15, <a id="d16"></a>D16, <a id="d17"></a>D17, <a id="d18"></a>D18, <a id="d19"></a>D19, <a id="d20"></a>D20, <a id="d21"></a>D21, <a id="d22"></a>D22, <a id="d23"></a>D23, <a id="d25"></a>D25, <a id="d26"></a>D26 | theory.md §12 | at the rows that each names | at the rows that each names |
-| <a id="d24"></a>D24 | theory.md §12 | kernel.ts `Kernel` (the option `stepLimit`); globals.ts `tick` | limit.rs `Meter`, `limit`; door.rs `task` |
+| <a id="d24"></a>D24 | theory.md §12 | kernel.ts `Kernel` (the option `stepLimit`); globals.ts `tick`, which also counts the work on the clauses of a hypothesis, at most 2²⁰ of them (cof.ts `clauses`) | limit.rs `Meter`, `limit`; door.rs `task` |
 
 ## Terms: the kernel's terms are AnTT's
 

@@ -191,3 +191,29 @@ describe("higher inductive types", () => {
     expect(k.addData(circle(base))).toEqual({ ok: true });
   });
 });
+
+describe("the step limit bounds the work on cofibrations", () => {
+  // (i₀ … iₙ₋₁ : 𝕀) → [⋀ₖ (iₖ = 0 ∨ iₖ = 1)] → Type 0: the hypothesis has 2ⁿ clauses
+  const cube = (n: number): Term => {
+    const dim = (k: number): Term => v(n - 1 - k);
+    let phi: Term = { tag: "CofTop" };
+    for (let k = 0; k < n; k++) {
+      const either: Term = { tag: "CofOr", left: { tag: "CofEq", left: dim(k), right: { tag: "I0" } }, right: { tag: "CofEq", left: dim(k), right: { tag: "I1" } } };
+      phi = k === 0 ? either : { tag: "CofAnd", left: phi, right: either };
+    }
+    let t: Term = pi("_", { tag: "PrfTy", cof: phi }, type(levelConst(0)));
+    for (let k = n - 1; k >= 0; k--) t = pi(`i${k}`, { tag: "I" }, t);
+    return t;
+  };
+
+  test("a hypothesis with 2¹³ clauses meets a small step limit at once", () => {
+    const t0 = performance.now();
+    const r = new Kernel({ stepLimit: 1000 }).addAxiom({ name: "ax", levelParams: [], type: cube(13) });
+    expect(r.ok ? "ok" : r.kind).toBe("ResourceLimit");
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+
+  test("under the default limit it is admitted, as AnTT admits it", () => {
+    expect(new Kernel().addAxiom({ name: "ax", levelParams: [], type: cube(13) }).ok).toBe(true);
+  });
+});

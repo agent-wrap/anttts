@@ -305,7 +305,7 @@ export class Kernel {
       return { ok: true };
     } catch (e) {
       if (e instanceof KernelError) return { ok: false, kind: e.kind, message: e.message };
-      if (e instanceof LimitError) return { ok: false, kind: "ResourceLimit", message: "the step limit was reached" };
+      if (e instanceof LimitError) return { ok: false, kind: "ResourceLimit", message: e.message === "steps" ? "the step limit was reached" : e.message };
       if (e instanceof RangeError) return { ok: false, kind: "ResourceLimit", message: "the term is nested too deeply" };
       throw e;
     }

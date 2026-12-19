@@ -12,15 +12,17 @@
  * disjunctive normal form (relative to the branch) that can hold: `clauses`.
  */
 
-import { internal } from "./error.ts";
+import { internal, LimitError } from "./error.ts";
 import type { Val } from "./value.ts";
 
 /** A dimension as the union-find knows it: "0", "1" or "v<level>". */
 export type DimKey = string;
 
-/** What the branch needs from the table: the symbols that a symbol entails, itself included. */
+/** What the branch needs from the table: the symbols that a symbol entails, itself included; and the step meter. */
 export interface SymbolTable {
   symbolEntails(name: string): ReadonlySet<string>;
+  /** One step of work, counted against the step limit. */
+  tick(): void;
 }
 
 export class Branch {
@@ -66,6 +68,14 @@ export class Branch {
 
   withSymbol(entailed: ReadonlySet<string>): Branch {
     return new Branch(this.reps, this.cofs, new Set([...this.syms, ...entailed]));
+  }
+
+  /** The same string for two branches exactly when they are the same conjunction. */
+  key(): string {
+    const reps = [...this.reps].sort((x, y) => x[0] - y[0]).map(([x, rep]) => `${x}=${rep}`);
+    const cofs = [...this.cofs].sort((x, y) => x - y);
+    const syms = [...this.syms].sort();
+    return `${reps.join(",")}|${cofs.join(",")}|${JSON.stringify(syms)}`;
   }
 }
 
@@ -125,10 +135,31 @@ export function clauses(t: SymbolTable, b: Branch, phi: Val): Clause[] {
   if (holds(b, phi)) return [{ branch: b, atoms: [] }];
   const out: Clause[] = [];
   split(t, b, [phi], [], [], out);
-  return out.filter((c, k) =>
-    !out.some((d, j) => j !== k && d.atoms.every((a) => holds(c.branch, a)) && (j < k || !c.atoms.every((a) => holds(d.branch, a)))),
+  // Two clauses that entail each other have one branch (its representatives are canonical): keep the first.
+  const seen = new Set<string>();
+  const distinct = out.filter((c) => {
+    t.tick();
+    const key = c.branch.key();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // Dropping a clause that entails another saves work and changes no answer: what holds in a
+  // branch holds in every stronger one. The test is quadratic, so long lists keep theirs, as AnTT's do.
+  if (distinct.length > SUBSUME_MOST) return distinct;
+  return distinct.filter((c, k) =>
+    !distinct.some((d, j) => {
+      t.tick();
+      return j !== k && d.atoms.every((a) => holds(c.branch, a));
+    }),
   );
 }
+
+/** The longest list of clauses that `clauses` searches for one that entails another. */
+const SUBSUME_MOST = 64;
+
+/** The most clauses of one hypothesis, as in AnTT (cof.rs `split`: `Limit::Rows`); the step limit alone lets them fill memory. */
+const CLAUSES_MOST = 2 ** 20;
 
 /** The disjuncts of a disjunction, left to right. */
 function disjuncts(phi: Val): Val[] {
@@ -137,11 +168,13 @@ function disjuncts(phi: Val): Val[] {
 }
 
 function split(t: SymbolTable, b: Branch, work: Val[], choices: Val[], atoms: Val[], out: Clause[]): void {
+  if (out.length > CLAUSES_MOST) throw new LimitError(`a hypothesis has more than ${CLAUSES_MOST} clauses`);
   let cur = b;
   const todo = [...work];
   const choose = [...choices];
   const added = [...atoms];
   while (todo.length > 0) {
+    t.tick();
     const c = force(todo.shift() as Val);
     switch (c.tag) {
       case "CofTop":
@@ -179,11 +212,13 @@ function split(t: SymbolTable, b: Branch, work: Val[], choices: Val[], atoms: Va
     }
   }
   while (choose.length > 0) {
+    t.tick();
     const c = choose.shift() as Val;
     if (holds(cur, c)) continue;
     for (const d of disjuncts(c)) split(t, cur, [d], choose, added, out);
     return;
   }
+  t.tick();
   out.push({ branch: cur, atoms: added });
 }
 
