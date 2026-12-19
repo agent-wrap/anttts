@@ -46,10 +46,11 @@ function faceKey(phi: Term, nd: number): string | "constant" | null {
   if (a === null || b === null) return null;
   if ("dim" in a && "dim" in b) {
     if (a.dim === b.dim) return "constant";
-    return `${Math.min(a.dim, b.dim)}=${Math.max(a.dim, b.dim)}`;
+    return `d${Math.min(a.dim, b.dim)}=d${Math.max(a.dim, b.dim)}`;
   }
-  if ("dim" in a && "end" in b) return `${a.dim}=${b.end === 0 ? "0" : "1"}`;
-  if ("end" in a && "dim" in b) return `${b.dim}=${a.end === 0 ? "0" : "1"}`;
+  // a dimension is "d<k>" and an end a bare digit, so `x = 1` is not the diagonal of dimensions 0 and 1
+  if ("dim" in a && "end" in b) return `d${a.dim}=${b.end}`;
+  if ("end" in a && "dim" in b) return `d${b.dim}=${a.end}`;
   return "constant";
 }
 

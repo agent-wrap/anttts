@@ -77,6 +77,18 @@ bad = Type 0
     expect(o.error?.definition).toBe("bad");
   });
 
+  // hits.md: any set of faces i = ε and i = j is a boundary, but not one face twice, in either orientation
+  test("an end face and a diagonal face are two faces; one face twice is refused", () => {
+    const square = (faces: string) => load(`data S : Type 0 where
+  pt : S
+  sq : (x y z : 𝕀) → S [${faces}]
+`).error?.kind ?? "ok";
+    expect(square("x = 1 ↦ pt | y = x ↦ pt")).toBe("ok");
+    expect(square("x = y ↦ pt | 1 = x ↦ pt")).toBe("ok");
+    expect(square("y = 0 ↦ pt | x = y ↦ pt | z = 1 ↦ pt | y = z ↦ pt")).toBe("ok");
+    expect(square("y = x ↦ pt | x = y ↦ pt")).toBe("InvalidSignature");
+    expect(square("x = 1 ↦ pt | 1 = x ↦ pt")).toBe("InvalidSignature");
+  });
   test("coe along a line of V types that a path constructor gives, also where the constructor computes", () => {
     // Helix (loop z) is V z ℕ ℕ e; at z = 0 loop 0 is base and Helix base is ℕ, but HV3 reads e there
     const o = load(`${HELIX}
