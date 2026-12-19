@@ -4,7 +4,7 @@
  */
 
 import { Branch, type SymbolTable } from "./cof.ts";
-import { LimitError } from "./error.ts";
+import { GiveUp, LimitError } from "./error.ts";
 import type { Level } from "./level.ts";
 import type { Face, Term, TypedName } from "./term.ts";
 
@@ -130,6 +130,8 @@ export const KERNEL_NAMES: ReadonlySet<string> = new Set([
   "hcom:composite",
 ]);
 
+const GIVE_UP = new GiveUp("an attempt of conversion spent its steps");
+
 export class Globals implements SymbolTable {
   private readonly items = new Map<string, Item>();
   private readonly sortTable = new Map<string, SortRef>();
@@ -141,6 +143,8 @@ export class Globals implements SymbolTable {
   stepLimit: number;
   /** The cofibration that the judgment under way stands under. */
   branch: Branch = Branch.EMPTY;
+  /** The step after which the attempt under way gives up (conv.ts `unfold`); none if Infinity. */
+  attemptUntil = Infinity;
   /** The last level given to a fresh dimension (negative: no context has it). */
   private lastFresh = 0;
 
@@ -151,6 +155,7 @@ export class Globals implements SymbolTable {
   tick(): void {
     this.steps += 1;
     if (this.steps > this.stepLimit) throw new LimitError("steps");
+    if (this.steps > this.attemptUntil) throw GIVE_UP;
   }
 
   /**

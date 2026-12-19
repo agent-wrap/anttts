@@ -53,6 +53,9 @@ export class KernelError extends Error {
 /** A limit was met: the kernel says neither yes nor no. */
 export class LimitError extends Error {}
 
+/** An attempt of conversion spent its steps (conv.ts `unfold`): it is given up, and that is no verdict. */
+export class GiveUp extends Error {}
+
 export function fail(kind: ErrorKind, message: string): never {
   throw new KernelError(kind, message);
 }

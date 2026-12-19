@@ -10,7 +10,7 @@
  * of φ (`underCof`).
  */
 
-import { at } from "./error.ts";
+import { at, GiveUp } from "./error.ts";
 import { clauses, cofEquiv, dimKey, holds } from "./cof.ts";
 import { levelEq, type Level } from "./level.ts";
 import {
@@ -47,6 +47,9 @@ import {
 import { compositeHead } from "./universe.ts";
 import type { Globals } from "./globals.ts";
 import { INTERVAL, PRF, variable, type ExtVal, type Frame, type Head, type Line, type Tube, type Val } from "./value.ts";
+
+/** The steps that an attempt may take before it gives up. */
+const ATTEMPT = 1 << 12;
 
 const levelsEq = (a: readonly Level[], b: readonly Level[]): boolean =>
   a.length === b.length && a.every((l, k) => levelEq(l, at(b, k)));
@@ -299,9 +302,22 @@ function unfold(g: Globals, depth: number, a: Val, b: Val): readonly [Val, Val] 
   for (;;) {
     g.tick();
     if (x.tag === "Glued" && y.tag === "Glued") {
+      // An attempt's no is never the answer: the two sides are unfolded after it. So an attempt
+      // may give up, and does after ATTEMPT steps (with what is left of the attempt it is in);
+      // otherwise a no is paid for again at each layer below it, and two different Church
+      // numerals took time exponential in their depth.
       if (x.name === y.name && levelsEq(x.levels, y.levels) && x.spine.length === y.spine.length) {
         const head = defValue(g, x.name, x.levels);
-        if (convSpine(g, depth, defType(g, x.name, x.levels), head, x.spine, y.spine) !== null) return true;
+        const outer = g.attemptUntil;
+        g.attemptUntil = Math.min(outer, g.steps + ATTEMPT);
+        try {
+          if (convSpine(g, depth, defType(g, x.name, x.levels), head, x.spine, y.spine) !== null) return true;
+        } catch (e) {
+          // the attempt around this one may have run out too: its next step gives up again
+          if (!(e instanceof GiveUp)) throw e;
+        } finally {
+          g.attemptUntil = outer;
+        }
       }
       const ox = g.def(x.name)?.order ?? 0;
       const oy = g.def(y.name)?.order ?? 0;

@@ -170,3 +170,48 @@ same = λ f g (i : 𝕀). ⟨_⟩ box 0 1 F [i = 0 ↦ (z. F) f] f
     expect(boxSame("g")).toBe("BoundaryMismatch");
   });
 });
+
+describe("controlled δ", () => {
+  const CHURCH = `Nat : Type 1
+Nat = (N : Type 0) → (N → N) → N → N
+
+zero : Nat
+zero = λ N s z. z
+
+suc : Nat → Nat
+suc = λ n N s z. s (n N s z)
+
+five : Nat
+five = suc (suc (suc (suc (suc zero))))
+
+add : Nat → Nat → Nat
+add = λ m n N s z. m N s (n N s z)
+
+mul : Nat → Nat → Nat
+mul = λ m n N s z. m N (n N s) z
+
+ten : Nat
+ten = add five five
+
+hundred : Nat
+hundred = mul ten ten
+
+EqN : Nat → Nat → Type 1
+EqN = λ m n. (P : Nat → Type 0) → P m → P n
+`;
+  const same = (a: string, b: string) =>
+    new Session(new Kernel({ stepLimit: 20_000_000 })).load(`${CHURCH}
+x : EqN (${a}) (${b})
+x = λ P p. p
+`).error?.kind ?? "ok";
+
+  test("two different Church numerals are told apart within a small step limit", () => {
+    // each failed comparison of two calls of one definition is given up after a budget, so a no is
+    // not paid for again at each layer below it (AnTT refuses 1000 against 10000 in about 40 ms)
+    expect(same("mul five ten", "hundred")).toBe("TypeMismatch");
+    expect(same("add hundred five", "add hundred (suc five)")).toBe("TypeMismatch");
+    expect(same("mul ten hundred", "mul hundred hundred")).toBe("TypeMismatch");
+    expect(same("mul ten hundred", "mul hundred ten")).toBe("ok");
+    expect(same("add hundred hundred", "mul ten (add ten ten)")).toBe("ok");
+  });
+});
