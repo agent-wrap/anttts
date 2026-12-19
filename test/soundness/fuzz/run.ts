@@ -25,13 +25,14 @@
  */
 
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { hash } from "./mutate.ts";
 import { type Job, type JobFile, runAntt, runTs, type Side } from "./worker.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string, dflt: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? dflt;
-const ROOT = process.env["ANTT_FIXTURES"] ?? join(import.meta.dir, "../../../../rattle/antt/fixtures");
+const ANTT_REPO = resolve(process.env["ANTT_REPO"] ?? join(import.meta.dir, "..", "..", "..", "..", "rattle", "antt"));
+const ROOT = process.env["ANTT_FIXTURES"] ?? join(ANTT_REPO, "fixtures");
 const seed = Number(flag("seed", "1"));
 const perAccept = Number(flag("accept", "12"));
 const perReject = Number(flag("reject", "4"));
@@ -40,7 +41,7 @@ const area = flag("area", "");
 const only = flag("only", "");
 const maxFiles = Number(flag("max-files", "0"));
 const out = flag("out", "/tmp/anttts-fuzz");
-const antt = flag("antt", join(import.meta.dir, "../../../../rattle/antt/target/release/antt"));
+const antt = flag("antt", join(ANTT_REPO, "target", "release", "antt"));
 const hangS = Number(flag("hang", "180"));
 
 if (!existsSync(antt)) throw new Error(`no antt binary at ${antt}: build it with \`cargo build --release -p antt --bin antt\``);

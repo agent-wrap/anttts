@@ -36,7 +36,7 @@
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { check, emptyCtx, infer, sortOf } from "../../../src/kernel/check.ts";
 import { Branch, holds } from "../../../src/kernel/cof.ts";
 import { conv, convTy } from "../../../src/kernel/conv.ts";
@@ -50,6 +50,8 @@ import type { Val } from "../../../src/kernel/value.ts";
 import { readBack } from "../../../src/text/normal.ts";
 import { Session } from "../../../src/text/session.ts";
 import { rng } from "../fuzz/mutate.ts";
+
+const ANTT_REPO = resolve(process.env["ANTT_REPO"] ?? join(import.meta.dir, "..", "..", "..", "..", "rattle", "antt"));
 
 // ------------------------------------------------------------------ terms, written here
 
@@ -562,7 +564,7 @@ export interface Options {
 
 /** The laws over the accepted fixtures. */
 export function onFixtures(o: Options): { laws: Laws; files: number; slowest: [string, number][] } {
-  const root = o.root ?? process.env["ANTT_FIXTURES"] ?? join(import.meta.dir, "../../../../rattle/antt/fixtures");
+  const root = o.root ?? process.env["ANTT_FIXTURES"] ?? join(ANTT_REPO, "fixtures");
   let files = walk(join(root, "accept")).filter((p) => {
     const rel = relative(root, p);
     return (o.area === undefined || rel.split("/")[1] === o.area) && (o.only === undefined || rel.includes(o.only));

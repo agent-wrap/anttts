@@ -18,7 +18,7 @@ These tests look for a wrong yes in the kernel in `src/kernel/`: a text that it 
 
 Each fixture's mutants come from the run's seed and the fixture's path, so a run repeats.
 
-The tests expect AnTT's checkout at `../rattle/antt` beside this repository: the fixtures in its `fixtures/` (or set `ANTT_FIXTURES`) and its binary in `target/release/antt` (or pass `--antt=<file>`).
+The tests expect AnTT's checkout at `../rattle/antt` beside this repository (or set `ANTT_REPO` to another checkout): the fixtures in its `fixtures/` (or set `ANTT_FIXTURES`) and its binary in `target/release/antt` (or pass `--antt=<file>`).
 
 ```sh
 # once, from this repository's folder: AnTT's binary (the crate `antt`; `antt-cli` is a library)

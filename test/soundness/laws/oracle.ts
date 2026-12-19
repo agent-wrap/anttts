@@ -16,7 +16,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { Kernel } from "../../../src/kernel/kernel.ts";
 import { printTerm } from "../../../src/text/normal.ts";
 import { runTs, type Side } from "../fuzz/worker.ts";
@@ -24,12 +24,13 @@ import { canon, onFixtures } from "./laws.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string, dflt: string): string => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? dflt;
-const ROOT = process.env["ANTT_FIXTURES"] ?? join(import.meta.dir, "../../../../rattle/antt/fixtures");
+const ANTT_REPO = resolve(process.env["ANTT_REPO"] ?? join(import.meta.dir, "..", "..", "..", "..", "rattle", "antt"));
+const ROOT = process.env["ANTT_FIXTURES"] ?? join(ANTT_REPO, "fixtures");
 const seed = Number(flag("seed", "1"));
 const perFile = Number(flag("per-file", "30"));
 const workers = Math.min(4, Number(flag("workers", "4")));
 const out = flag("out", "/tmp/anttts-oracle");
-const antt = flag("antt", join(import.meta.dir, "../../../../rattle/antt/target/release/antt"));
+const antt = flag("antt", join(ANTT_REPO, "target", "release", "antt"));
 const area = flag("area", "");
 const only = flag("only", "");
 if (!existsSync(antt)) throw new Error(`no antt binary at ${antt}`);
