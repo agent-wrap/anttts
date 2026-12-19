@@ -1,0 +1,7 @@
+-- expect: reject [TypeMismatch] bad
+-- Two stuck vproj frames on one subject are compared by their dimension only (rules.tex, K10);
+-- the V data they carry are not compared. That rests on typing: a vproj is typed at the V type of
+-- its subject, so its A and e agree with the subject's where r = 0. Here they do not.
+
+bad : (A A' B : Type 0) (e : Equiv {0} A B) (e' : Equiv {0} A' B) (i : 𝕀) (x : V i A B e) → Path B (vproj i A B e x) (vproj i A' B e' x)
+bad = λ A A' B e e' (i : 𝕀) x. ⟨_⟩ vproj i A B e x

@@ -1,0 +1,7 @@
+-- expect: reject [InvalidSignature] X
+-- signatures.md R1 inside a boundary: an external argument of a face may not mention a sort of the
+-- declaration, not even where it is thrown away: (λ _. Type 0) X is Type 0 by computation.
+
+data X : Type 2 where
+  a : Type 1 → X
+  p : (i : 𝕀) → X [i = 0 ↦ a (the (Type 2 → Type 1) (λ _. Type 0) X)]

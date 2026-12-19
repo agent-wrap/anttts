@@ -1,0 +1,7 @@
+-- expect: reject [TypeMismatch] bad
+-- Two stuck cap frames on one subject are compared by r and s only (rules.tex, K10). A cap is typed
+-- at its subject's composite type, so its tubes agree with the subject's; here the tube Q differs
+-- from P (it agrees only at z = 0).
+
+bad : (P : 𝕀 → Type 0) (Q : Ext (z. Type 0) [z = 0 ↦ P 0]) (i : 𝕀) (t : hcom 0 1 (Type 0) [i = 0 ↦ z. P z] (P 0)) → Path (P 0) (cap 0 1 (P 0) [i = 0 ↦ z. P z] t) (cap 0 1 (P 0) [i = 0 ↦ z. Q @ z] t)
+bad = λ P Q (i : 𝕀) t. ⟨_⟩ cap 0 1 (P 0) [i = 0 ↦ z. P z] t

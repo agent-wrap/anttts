@@ -1,0 +1,20 @@
+-- expect: reject [TypeMismatch] bad
+-- D {0} and D {1} unfold to closures of one λ term with one environment, but at two level
+-- instances: λ _. U {0} and λ _. U {1}. U {0} is not U {1}, so the closures differ.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+data U {α} : Type 0 where
+  u : U
+
+data Box : Type 1 where
+  bx : (ℕ → Type 0) → Box
+
+axiom T : Box → Type 0
+
+D {α} : Box
+D = bx (λ _. U {α})
+
+bad : T (D {0}) → T (D {1})
+bad = λ x. x

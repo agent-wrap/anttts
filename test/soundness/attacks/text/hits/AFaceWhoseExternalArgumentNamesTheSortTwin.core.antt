@@ -1,0 +1,6 @@
+-- expect: accept
+-- Twin: the same face at a closed external argument.
+
+data X : Type 2 where
+  a : Type 1 → X
+  p : (i : 𝕀) → X [i = 0 ↦ a (the (Type 2 → Type 1) (λ _. Type 0) (Type 1))]

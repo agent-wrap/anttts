@@ -1,0 +1,7 @@
+-- expect: reject [TypeMismatch] bad
+-- Under i = 1 ∨ j = 1 the second vproj's data (L @ j, E j) differ from the subject's (A, E 0) in
+-- the clause i = 0 ∧ j = 1, where V reads them (L @ 1 is C). The kernel compares the V types under
+-- each clause, so the vproj is ill-typed there.
+
+bad : (A C B : Type 0) (L : Path (Type 0) A C) (E : (j : 𝕀) → Equiv {0} (L @ j) B) (i j : 𝕀) → [i = 1 ∨ j = 1] → (x : V i A B (E 0)) → Path B (vproj i A B (E 0) x) (vproj i (L @ j) B (E j) x)
+bad = λ A C B L E (i j : 𝕀). λ [i = 1 ∨ j = 1]. λ x. ⟨_⟩ vproj i A B (E 0) x

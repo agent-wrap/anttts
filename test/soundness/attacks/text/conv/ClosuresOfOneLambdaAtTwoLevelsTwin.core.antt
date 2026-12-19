@@ -1,0 +1,19 @@
+-- expect: accept
+-- Twin: one level instance on both sides.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+data U {α} : Type 0 where
+  u : U
+
+data Box : Type 1 where
+  bx : (ℕ → Type 0) → Box
+
+axiom T : Box → Type 0
+
+D {α} : Box
+D = bx (λ _. U {α})
+
+ok : T (D {1}) → T (D {1})
+ok = λ x. x

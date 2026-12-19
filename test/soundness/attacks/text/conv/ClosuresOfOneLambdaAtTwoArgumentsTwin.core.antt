@@ -1,0 +1,10 @@
+-- expect: accept
+-- Twin: the same closure at the same argument on both sides.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+axiom T : (ℕ → ℕ) → Type 0
+
+ok : (the ((ℕ → ℕ → ℕ) → Type 0) (λ k. T (k zero) → T (k zero))) (the (ℕ → ℕ → ℕ) (λ n _. n))
+ok = λ x. x

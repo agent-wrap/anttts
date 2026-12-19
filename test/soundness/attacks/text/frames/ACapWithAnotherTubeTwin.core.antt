@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: the second cap writes the tube in another way that converts to P z.
+
+ok : (P : 𝕀 → Type 0) (i : 𝕀) (t : hcom 0 1 (Type 0) [i = 0 ↦ z. P z] (P 0)) → Path (P 0) (cap 0 1 (P 0) [i = 0 ↦ z. P z] t) (cap 0 1 (P 0) [i = 0 ↦ z. (the ((𝕀 → Type 0) → 𝕀 → Type 0) (λ F. F) P) z] t)
+ok = λ P (i : 𝕀) t. ⟨_⟩ cap 0 1 (P 0) [i = 0 ↦ z. P z] t

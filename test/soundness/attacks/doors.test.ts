@@ -187,7 +187,7 @@ describe("variables and sorts, with no reader", () => {
   });
   for (const index of [2, -1, 0.5, 2 ** 32, NaN]) {
     test(`a variable at index ${index} is refused`, () => {
-      refused(new Kernel().addDefinition({ name: "id", levelParams: [], type: idType, body: lam("A", lam("x", v(index))) }));
+      refused(new Kernel().addDefinition({ name: "id", levelParams: [], type: idType, body: lam("A", lam("x", v(index))) }), "UnboundVariable");
     });
   }
   test("a dimension where a term is asked for is refused", () => {
@@ -229,5 +229,181 @@ describe("seals, with no reader", () => {
   });
   test("twin: a seal of Void at its symbol is admitted", () => {
     admitted(withSymbol().addSealed({ name: "c", levelParams: [], type: { tag: "SubTy", type: T(0), cof: { tag: "CofSym", name: "u" }, term: dataTy("Void") } }));
+  });
+});
+
+describe("boundary terms at the data door, with no reader", () => {
+  const withA = (arg: Term): DataDecl => ({
+    levelParams: [],
+    universe: levelConst(0),
+    params: [],
+    sorts: [{ name: "X", indices: [] }],
+    cons: [
+      { name: "a", sort: 0, fields: [{ tag: "ext", name: "v", type: dataTy("Void") }], indices: [], dims: [], faces: [] },
+      {
+        name: "p",
+        sort: 0,
+        fields: [],
+        indices: [],
+        dims: ["i"],
+        faces: [{ cof: { tag: "CofEq", left: v(0), right: { tag: "I0" } }, body: { tag: "Con", sort: "X", con: "a", args: [arg] } }],
+      },
+    ],
+  });
+  test("an external argument with a variable past the context is refused by the boundary grammar", () => {
+    refused(withVoid().addData(withA(v(5))), "InvalidSignature");
+  });
+  test("an external argument that is a dimension is refused", () => {
+    refused(withVoid().addData(withA(v(0))), "InvalidSignature");
+  });
+});
+
+describe("data declarations at the door, with no reader", () => {
+  const con = (name: string, extra: Partial<DataDecl["cons"][number]> = {}): DataDecl["cons"][number] => ({ name, sort: 0, fields: [], indices: [], dims: [], faces: [], ...extra });
+  const decl = (extra: Partial<DataDecl>): DataDecl => ({ levelParams: [], universe: levelConst(0), params: [], sorts: [{ name: "X", indices: [] }], cons: [con("a")], ...extra });
+  test("twin: data X with one constructor a is admitted", () => {
+    admitted(withVoid().addData(decl({})));
+  });
+  test("a declaration with no sort is refused", () => {
+    refused(withVoid().addData(decl({ sorts: [], cons: [] })), "InvalidSignature");
+  });
+  test("two sorts with one name are refused", () => {
+    refused(withVoid().addData(decl({ sorts: [{ name: "X", indices: [] }, { name: "X", indices: [] }], cons: [con("a"), con("b", { sort: 1 })] })), "DuplicateDefinition");
+  });
+  test("two constructors with one name are refused", () => {
+    refused(withVoid().addData(decl({ cons: [con("a"), con("a")] })), "DuplicateDefinition");
+  });
+  test("a constructor named like an earlier definition is refused", () => {
+    const k = withVoid();
+    admitted(k.addDefinition({ name: "a", levelParams: [], type: T(1), body: T(0) }));
+    refused(k.addData(decl({})), "DuplicateDefinition");
+  });
+  test("a constructor of a sort the declaration does not have is refused", () => {
+    refused(withVoid().addData(decl({ cons: [con("a", { sort: 5 })] })), "InvalidSignature");
+  });
+  test("a recursive field at a sort the declaration does not have is refused", () => {
+    refused(withVoid().addData(decl({ cons: [con("a", { fields: [{ tag: "rec", name: "r", doms: [], sort: 5, indices: [] }] })] })), "InvalidSignature");
+  });
+  test("a recursive field with too many indices is refused", () => {
+    refused(withVoid().addData(decl({ cons: [con("a", { fields: [{ tag: "rec", name: "r", doms: [], sort: 0, indices: [dataTy("Void")] }] })] })), "InvalidSignature");
+  });
+  test("a constructor with too many indices is refused", () => {
+    refused(withVoid().addData(decl({ cons: [con("a", { indices: [dataTy("Void")] })] })), "InvalidSignature");
+  });
+  test("a second definition with one name is refused", () => {
+    const k = new Kernel();
+    admitted(k.addDefinition({ name: "d", levelParams: [], type: T(1), body: T(0) }));
+    refused(k.addDefinition({ name: "d", levelParams: [], type: T(1), body: T(0) }), "DuplicateDefinition");
+  });
+  test("an axiom named like a sort is refused", () => {
+    refused(withVoid().addAxiom({ name: "Void", levelParams: [], type: T(0) }), "DuplicateDefinition");
+  });
+});
+
+describe("the form of a level, with no reader", () => {
+  test("level parameters out of order are refused", () => {
+    const k = new Kernel();
+    const type = ty({ base: 1, terms: [{ param: 1, offset: 1 }, { param: 0, offset: 1 }] });
+    refused(k.addDefinition({ name: "t", levelParams: ["a", "b"], type, body: ty({ base: 0, terms: [{ param: 1, offset: 0 }, { param: 0, offset: 0 }] }) }), "LevelScope");
+  });
+  test("a level parameter written twice is refused", () => {
+    const type = ty({ base: 1, terms: [{ param: 0, offset: 1 }, { param: 0, offset: 1 }] });
+    refused(new Kernel().addDefinition({ name: "t", levelParams: ["a"], type, body: ty({ base: 0, terms: [{ param: 0, offset: 0 }, { param: 0, offset: 0 }] }) }), "LevelScope");
+  });
+  test("an offset above the constant of its level is refused", () => {
+    const type = ty({ base: 1, terms: [{ param: 0, offset: 2 }] });
+    refused(new Kernel().addDefinition({ name: "t", levelParams: ["a"], type, body: ty({ base: 0, terms: [{ param: 0, offset: 1 }] }) }), "LevelTooLarge");
+  });
+  test("twin: Type (a + 1) : Type (a + 2) is admitted", () => {
+    const type = ty({ base: 2, terms: [{ param: 0, offset: 2 }] });
+    admitted(new Kernel().addDefinition({ name: "t", levelParams: ["a"], type, body: ty({ base: 1, terms: [{ param: 0, offset: 1 }] }) }));
+  });
+});
+
+describe("terms at the wrong place, with no reader", () => {
+  const I0: Term = { tag: "I0" };
+  const extOverVoid = (names: string[]): Term => ({ tag: "Ext", names, family: dataTy("Void"), faces: [] });
+  test("the bare name of a symbol is refused as a term", () => {
+    const k = withVoid();
+    admitted(k.addSymbol({ name: "u", bound: { tag: "CofTop" } }));
+    refused(k.addDefinition({ name: "d", levelParams: [], type: T(0), body: def("u") }), "ExpectedCofibration");
+  });
+  test("an equation of dimensions is refused as a term", () => {
+    refused(new Kernel().addDefinition({ name: "d", levelParams: [], type: T(0), body: { tag: "CofEq", left: I0, right: I0 } }), "IllSorted");
+  });
+  test("⊤ is refused as a term", () => {
+    refused(new Kernel().addDefinition({ name: "d", levelParams: [], type: T(0), body: { tag: "CofTop" } }), "IllSorted");
+  });
+  test("⊤ is refused as a dimension", () => {
+    const body: Term = { tag: "ExtLam", name: "i", body: { tag: "ExtApp", term: { tag: "ExtLam", name: "j", body: T(0) }, dims: [{ tag: "CofTop" }] } };
+    refused(new Kernel().addDefinition({ name: "d", levelParams: [], type: { tag: "Ext", names: ["i"], family: T(0), faces: [] }, body }), "IllSorted");
+  });
+  test("a system is refused as a dimension", () => {
+    const body: Term = { tag: "Ext", names: ["i"], family: T(0), faces: [{ cof: { tag: "CofEq", left: { tag: "Sys", faces: [] }, right: I0 }, body: dataTy("Void") }] };
+    refused(withVoid().addDefinition({ name: "d", levelParams: [], type: T(1), body }), "IllSorted");
+  });
+  test("a system is refused as a cofibration", () => {
+    const body: Term = { tag: "Ext", names: ["i"], family: T(0), faces: [{ cof: { tag: "Sys", faces: [] }, body: dataTy("Void") }] };
+    refused(withVoid().addDefinition({ name: "d", levelParams: [], type: T(1), body }), "IllSorted");
+  });
+  test("an extension type that binds no dimension is refused", () => {
+    refused(withVoid().addDefinition({ name: "d", levelParams: [], type: T(1), body: extOverVoid([]) }), "IllSorted");
+  });
+  test("an extension application at no dimension is refused", () => {
+    const k = withVoid();
+    admitted(k.addAxiom({ name: "p", levelParams: [], type: extOverVoid(["i"]) }));
+    refused(k.addDefinition({ name: "d", levelParams: [], type: dataTy("Void"), body: { tag: "ExtApp", term: def("p"), dims: [] } }), "IllSorted");
+  });
+  test("twin: an extension application at one dimension is admitted", () => {
+    const k = withVoid();
+    admitted(k.addAxiom({ name: "p", levelParams: [], type: extOverVoid(["i"]) }));
+    admitted(k.addDefinition({ name: "d", levelParams: [], type: dataTy("Void"), body: { tag: "ExtApp", term: def("p"), dims: [I0] } }));
+  });
+  test("an application of a universe is refused", () => {
+    refused(new Kernel().addDefinition({ name: "d", levelParams: [], type: T(1), body: app(T(0), T(0)) }), "ExpectedFunction");
+  });
+});
+
+describe("constructors and Kan operations in a boundary, with no reader", () => {
+  const I0: Term = { tag: "I0" };
+  const I1: Term = { tag: "I1" };
+  const atZero = (body: Term) => ({ cof: { tag: "CofEq", left: v(0), right: I0 } as Term, body });
+  const con = (name: string, extra: Partial<DataDecl["cons"][number]> = {}): DataDecl["cons"][number] => ({ name, sort: 0, fields: [], indices: [], dims: [], faces: [], ...extra });
+  const decl = (cons: DataDecl["cons"], levelParams: string[] = []): DataDecl => ({
+    levelParams,
+    universe: levelParams.length === 0 ? levelConst(0) : { base: 0, terms: [{ param: 0, offset: 0 }] },
+    params: [],
+    sorts: [{ name: "X", indices: [] }],
+    cons,
+  });
+  const a: Term = { tag: "Con", sort: "X", con: "a", args: [] };
+  const alpha: Level = { base: 0, terms: [{ param: 0, offset: 0 }] };
+  const hcomAt = (levels: Level[]): Term => ({ tag: "HCom", r: I0, s: I1, type: { tag: "DataTy", sort: "X", levels }, tubes: [], cap: a });
+  test("twin: a face that names an earlier constructor is admitted", () => {
+    admitted(withVoid().addData(decl([con("a"), con("p", { dims: ["i"], faces: [atZero(a)] })])));
+  });
+  test("a face that names a later constructor is refused", () => {
+    refused(withVoid().addData(decl([con("p", { dims: ["i"], faces: [atZero(a)] }), con("a")])), "InvalidSignature");
+  });
+  test("a face that names its own constructor is refused", () => {
+    const self = app({ tag: "PCon", sort: "X", con: "p", levels: [] }, I1);
+    refused(withVoid().addData(decl([con("a"), con("p", { dims: ["i"], faces: [atZero(self)] })])), "InvalidSignature");
+  });
+  test("twin: an hcom at X{α} in a face of X{α} is admitted", () => {
+    admitted(withVoid().addData(decl([con("a"), con("p", { dims: ["i"], faces: [atZero(hcomAt([alpha]))] })], ["α"])));
+  });
+  test("an hcom at X{0} in a face of X{α} is refused", () => {
+    refused(withVoid().addData(decl([con("a"), con("p", { dims: ["i"], faces: [atZero(hcomAt([levelConst(0)]))] })], ["α"])), "InvalidSignature");
+  });
+  test("an fcoe along a sort with no indices is refused", () => {
+    const fcoe: Term = { tag: "FCoe", r: I0, s: I1, name: "z", line: dataTy("X"), arg: a };
+    refused(withVoid().addData(decl([con("a"), con("p", { dims: ["i"], faces: [atZero(fcoe)] })])), "InvalidSignature");
+  });
+  test("a λ where an element of the sort is wanted is refused", () => {
+    refused(withVoid().addData(decl([con("a"), con("p", { dims: ["i"], faces: [atZero(lam("y", a))] })])), "InvalidSignature");
+  });
+  test("a λ over a recursive field applied to its variable is refused by the boundary grammar", () => {
+    const r: DataDecl["cons"][number]["fields"][number] = { tag: "rec", name: "r", doms: [], sort: 0, indices: [] };
+    refused(withVoid().addData(decl([con("a"), con("p", { fields: [r], dims: ["i"], faces: [atZero(lam("y", app(v(2), v(0))))] })])), "InvalidSignature");
   });
 });

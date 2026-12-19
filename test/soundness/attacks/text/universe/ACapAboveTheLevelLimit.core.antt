@@ -1,0 +1,9 @@
+-- expect: reject [LevelTooLarge] d
+-- Every written level is at most 2^24, but a level parameter instantiated at 2^24 gives
+-- U {2^24} = Type (2^24 + 1), whose own level is 2^24 + 2. A composite at that level is refused.
+
+U {α} : Type (α + 2)
+U = Type (α + 1)
+
+d : U {16777216} → U {16777216}
+d = λ t. cap 0 0 (U {16777216}) [] t

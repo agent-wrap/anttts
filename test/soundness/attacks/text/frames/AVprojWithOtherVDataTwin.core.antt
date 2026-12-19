@@ -1,0 +1,5 @@
+-- expect: accept
+-- Twin: the second vproj writes A in another way that converts to A.
+
+bad : (A B : Type 0) (e : Equiv {0} A B) (i : 𝕀) (x : V i A B e) → Path B (vproj i A B e x) (vproj i (the (Type 0 → Type 0) (λ X. X) A) B e x)
+bad = λ A B e (i : 𝕀) x. ⟨_⟩ vproj i A B e x

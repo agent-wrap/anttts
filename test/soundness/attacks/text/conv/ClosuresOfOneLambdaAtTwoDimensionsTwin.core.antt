@@ -1,0 +1,12 @@
+-- expect: accept
+-- Twin: the same closure at the same dimension on both sides.
+
+data J : Type 0 where
+  l : J
+  r : J
+  seg : (i : 𝕀) → J [i = 0 ↦ l | i = 1 ↦ r]
+
+axiom T : (J → J) → Type 0
+
+ok : (the ((𝕀 → J → J) → Type 0) (λ k. T (k 1) → T (k 1))) (the (𝕀 → J → J) (λ (i : 𝕀) _. seg i))
+ok = λ x. x

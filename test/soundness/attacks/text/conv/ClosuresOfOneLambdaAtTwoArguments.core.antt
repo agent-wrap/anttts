@@ -1,0 +1,12 @@
+-- expect: reject [TypeMismatch] bad
+-- Two closures of one λ term in environments that differ (n = 0 and n = 1) are not one
+-- function. A conversion that takes closures of one term as equal without comparing their
+-- environments would admit T (k 0) → T (k 1) as the identity.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+axiom T : (ℕ → ℕ) → Type 0
+
+bad : (the ((ℕ → ℕ → ℕ) → Type 0) (λ k. T (k zero) → T (k (suc zero)))) (the (ℕ → ℕ → ℕ) (λ n _. n))
+bad = λ x. x

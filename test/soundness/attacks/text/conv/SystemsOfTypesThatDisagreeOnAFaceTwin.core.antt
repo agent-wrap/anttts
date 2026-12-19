@@ -1,0 +1,10 @@
+-- expect: accept
+-- Twin: two systems written alike are one type.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+axiom T : Type 0 → Type 0
+
+ok : (i : 𝕀) → [i = 0 ∨ i = 1] → T (the (Type 0) [i = 0 ↦ ℕ | i = 1 ↦ ℕ]) → T (the (Type 0) [i = 0 ↦ ℕ | i = 1 ↦ ℕ])
+ok = λ (i : 𝕀). λ [i = 0 ∨ i = 1]. λ x. x

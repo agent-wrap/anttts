@@ -1,0 +1,15 @@
+-- expect: reject [TypeMismatch] bad
+-- Under i = 0 ∨ i = 1 neither face holds alone, so each system of types stays a system. The two
+-- systems disagree where i = 1 (ℕ against 𝔹), so they are not one type.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+data 𝔹 : Type 0 where
+  tt : 𝔹
+  ff : 𝔹
+
+axiom T : Type 0 → Type 0
+
+bad : (i : 𝕀) → [i = 0 ∨ i = 1] → T (the (Type 0) [i = 0 ↦ ℕ | i = 1 ↦ ℕ]) → T (the (Type 0) [i = 0 ↦ ℕ | i = 1 ↦ 𝔹])
+bad = λ (i : 𝕀). λ [i = 0 ∨ i = 1]. λ x. x

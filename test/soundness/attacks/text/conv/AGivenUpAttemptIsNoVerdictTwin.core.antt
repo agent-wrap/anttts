@@ -1,0 +1,35 @@
+-- expect: accept
+-- Twin: mul ten hundred and mul ten (mul ten ten) are one numeral.
+
+Nat : Type 1
+Nat = (N : Type 0) → (N → N) → N → N
+
+zero : Nat
+zero = λ N s z. z
+
+suc : Nat → Nat
+suc = λ n N s z. s (n N s z)
+
+five : Nat
+five = suc (suc (suc (suc (suc zero))))
+
+add : Nat → Nat → Nat
+add = λ m n N s z. m N s (n N s z)
+
+mul : Nat → Nat → Nat
+mul = λ m n N s z. m N (n N s) z
+
+ten : Nat
+ten = add five five
+
+hundred : Nat
+hundred = mul ten ten
+
+tenThousand : Nat
+tenThousand = mul hundred hundred
+
+EqN : Nat → Nat → Type 1
+EqN = λ m n. (P : Nat → Type 0) → P m → P n
+
+ok : EqN (mul ten hundred) (mul ten (mul ten ten))
+ok = λ P p. p

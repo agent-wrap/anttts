@@ -1,0 +1,8 @@
+-- expect: accept
+-- Twin: the same cap at U {5}.
+
+U {α} : Type (α + 2)
+U = Type (α + 1)
+
+d : U {5} → U {5}
+d = λ t. cap 0 0 (U {5}) [] t

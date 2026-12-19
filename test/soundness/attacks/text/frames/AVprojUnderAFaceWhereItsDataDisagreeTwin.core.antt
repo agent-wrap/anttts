@@ -1,0 +1,7 @@
+-- expect: accept
+-- Twin: under i = 1 ∨ j = 0 the data agree wherever V reads them (i = 0 ∧ j = 0). The two vproj
+-- frames stay stuck in the clause j = 0, and compared by their dimension alone they are equal,
+-- which is right there.
+
+ok : (A C B : Type 0) (L : Path (Type 0) A C) (E : (j : 𝕀) → Equiv {0} (L @ j) B) (i j : 𝕀) → [i = 1 ∨ j = 0] → (x : V i A B (E 0)) → Path B (vproj i A B (E 0) x) (vproj i (L @ j) B (E j) x)
+ok = λ A C B L E (i j : 𝕀). λ [i = 1 ∨ j = 0]. λ x. ⟨_⟩ vproj i A B (E 0) x

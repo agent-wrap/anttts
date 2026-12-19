@@ -1,0 +1,11 @@
+-- expect: reject [TypeMismatch] bad
+-- Two stuck out_s frames on one subject are compared with no data (rules.tex, K10). An out_s takes
+-- its cofibration and partial element from its subject's type; to give it others the subject must
+-- be ascribed another subtype, and that is typed.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+bad : (i : 𝕀) (x : Sub ℕ [i = 0 ↦ zero]) → Path ℕ (out_s x) (out_s (the (Sub ℕ [i = 0 ↦ suc zero]) x))
+bad = λ (i : 𝕀) x. ⟨_⟩ out_s x

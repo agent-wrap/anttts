@@ -1,0 +1,14 @@
+-- expect: reject [TypeMismatch] bad
+-- p @ j and p @ 0 are closures of one λ term whose environments hold the dimension j (a
+-- variable) and the dimension 0 (not a thunk): λ _. seg j and λ _. l. They differ, so T of one
+-- is not T of the other.
+
+data J : Type 0 where
+  l : J
+  r : J
+  seg : (i : 𝕀) → J [i = 0 ↦ l | i = 1 ↦ r]
+
+axiom T : (J → J) → Type 0
+
+bad : (j : 𝕀) → (the (Path (J → J) (λ _. l) (λ _. r) → Type 0) (λ p. T (p @ j) → T (p @ 0))) (⟨i⟩ λ _. seg i)
+bad = λ (j : 𝕀) x. x

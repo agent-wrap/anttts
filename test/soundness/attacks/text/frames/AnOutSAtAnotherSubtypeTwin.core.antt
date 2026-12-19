@@ -1,0 +1,9 @@
+-- expect: accept
+-- Twin: the ascribed subtype writes its partial element in another way that converts to zero.
+
+data ℕ : Type 0 where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+ok : (i : 𝕀) (x : Sub ℕ [i = 0 ↦ zero]) → Path ℕ (out_s x) (out_s (the (Sub ℕ [i = 0 ↦ the (ℕ → ℕ) (λ n. n) zero]) x))
+ok = λ (i : 𝕀) x. ⟨_⟩ out_s x
