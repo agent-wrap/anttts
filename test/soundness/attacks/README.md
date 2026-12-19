@@ -13,7 +13,7 @@ Each attack is a core text, `X.core.antt`. Line 1 says what the kernel must do:
 
 A refusal passes only STRICTLY: the error kind and the definition must both agree. Thus an attack that fails for another reason (for example a parse error) does not pass. Each attack has an honest twin, `XTwin.core.antt` (or the file named by a `-- twin:` line), which the kernel must admit. A twin shows that the attack is refused for the reason it names, and not because the text is broken. A `-- skip: <reason>` line skips a file; use it only for an open kernel fault, and name the fault.
 
-The folders group the attacks by area: `universe`, `signatures`, `recursion`, `hits`, `faces`, `sealed`, `empty`, `univalence`, `kan`, `rows`, `conv`, `frames`. Each file says in its comment what it attacks.
+The folders group the attacks by area: `universe`, `signatures`, `recursion`, `hits`, `faces`, `sealed`, `empty`, `univalence`, `kan`, `rows`, `conv`, `frames`, `composites`. Each file says in its comment what it attacks.
 
 ```sh
 bun run test/soundness/attacks/run.ts                   # all attacks and twins
@@ -43,7 +43,7 @@ The driver changes one refusal site of `src/kernel/` at a time, in a separate wo
 - `fail`: a refusal `fail(…)`, `illSorted(…)`, `bad(…)` or `this.bad(…)` becomes `(0 && …)`, so it never happens.
 - `true`: `return false` becomes `return true` in `conv.ts`, `cof.ts`, `check.ts` and `boundary.ts`, so a judgment says yes.
 - `want`: `want(c, …)` becomes `want(true || (c), …)`.
-- `custom`: hand-written changes to code with no refusal site, such as the controlled-δ attempt that gives up (the list `CUSTOM` in the driver).
+- `custom`: hand-written changes to code with no refusal site, such as the controlled-δ attempt that gives up, the tubes of coe at a line of extension types, and a box made in another branch (the list `CUSTOM` in the driver).
 
 ```sh
 git worktree add --detach /tmp/anttts-mut HEAD          # the driver refuses to change this tree
@@ -52,6 +52,6 @@ bun run test/soundness/mutation/mutate.ts --tree=/tmp/anttts-mut --out=/tmp/mut.
 bun run test/soundness/mutation/mutate.ts --tree=/tmp/anttts-mut --only=<id>,<id>
 ```
 
-The gate in the worktree must find AnTT's fixtures: set `ANTT_REPO` to AnTT's checkout (for example `ANTT_REPO=/path/to/rattle/antt bun run test/soundness/mutation/mutate.ts …`); the driver passes its environment on. Copy uncommitted tests into the worktree before a run (`rsync -a test/soundness/attacks/ /tmp/anttts-mut/test/soundness/attacks/`). Each line of the output file is one mutant: which nets caught it, how many texts meant to be refused were admitted (`wrongYes`), and the names of the attacks and door tests that failed. Mutant ids are `<file>:<line>:<kind>:<n>`, with the line numbers of the worktree's source, so they move when the kernel changes.
+The gate in the worktree must find AnTT's fixtures. If neither `ANTT_FIXTURES` nor `ANTT_REPO` is set, the driver sets `ANTT_REPO` to `../rattle/antt` beside this repository; set one of them to use another checkout. Copy uncommitted tests into the worktree before a run (`rsync -a test/soundness/attacks/ /tmp/anttts-mut/test/soundness/attacks/`). Each line of the output file is one mutant: which nets caught it, how many texts meant to be refused were admitted (`wrongYes`), and the names of the attacks and door tests that failed. Mutant ids are `<file>:<line>:<kind>:<n>`, with the line numbers of the worktree's source, so they move when the kernel changes.
 
 A mutant that survives is either a gap in the tests or equivalent: the same input is refused elsewhere with the same kind, or the site cannot be reached. Many checks happen twice (in `walk.ts` and again in `check.ts`, or in `boundary.ts` and again in `walk.ts`); a single mutant cannot show that each of the two checks works alone.

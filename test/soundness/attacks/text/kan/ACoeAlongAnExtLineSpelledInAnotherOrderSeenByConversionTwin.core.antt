@@ -1,0 +1,25 @@
+-- expect: accept
+-- coe along a line of extension types whose type, under the face where a tube is read, spells its
+-- faces in another order (F5), seen by conversion: the two sides are stuck at the open j, and
+-- conversion reads their tubes under j = 1. There the line L j is T2, whose first face is i = 1.
+-- On the left that tube is q @ y; on the right (the line K, whose face i = 1 is frozen at q @ 0) it
+-- is x. A tube that takes its body by place gets x on the left too, and the two sides meet.
+-- The twin compares with the line T1 itself and must be admitted.
+T1 : (A : Type 0) (x y : A) (q : Path A x y) → 𝕀 → Type 0
+T1 = λ A x y q (z : 𝕀). Ext (i. A) [i = 0 ↦ x | i = 1 ↦ q @ z]
+
+T2 : (A : Type 0) (x y : A) (q : Path A x y) → 𝕀 → Type 0
+T2 = λ A x y q (z : 𝕀). Ext (i. A) [i = 1 ↦ q @ z | i = 0 ↦ x]
+
+K : (A : Type 0) (x y : A) (q : Path A x y) → 𝕀 → Type 0
+K = λ A x y q (z : 𝕀). Ext (i. A) [i = 0 ↦ x | i = 1 ↦ q @ 0]
+
+same : (A : Type 0) (x y : A) (q : Path A x y) → Path (Ext (z. Type 0) []) (⟨z⟩ T1 A x y q z) (⟨z⟩ T2 A x y q z)
+same = λ A x y q. ⟨_⟩ ⟨z⟩ T1 A x y q z
+
+L : (A : Type 0) (x y : A) (q : Path A x y) (w : 𝕀) → 𝕀 → Type 0
+L = λ A x y q (w : 𝕀) (v : 𝕀). ((same A x y q) @ w) @ v
+
+good : (A : Type 0) (x y : A) (q : Path A x y) (e : T1 A x y q 0) (j : 𝕀)
+    → Path A ((coe 0 1 (z. L A x y q j z) e) @ j) ((coe 0 1 (z. T1 A x y q z) e) @ j)
+good = λ A x y q e (j : 𝕀). ⟨_⟩ (coe 0 1 (z. L A x y q j z) e) @ j

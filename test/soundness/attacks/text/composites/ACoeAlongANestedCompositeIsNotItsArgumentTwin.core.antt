@@ -1,0 +1,16 @@
+-- expect: accept
+-- A2 (fixed in 4519f90): refused with TypeMismatch before the fix; AnTT accepts it.
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+-- a composite that computes to Bool only where j = 0
+D : 𝕀 → Type 0
+D = λ (j : 𝕀). hcom 0 1 (Type 0) [j = 0 ↦ _. Bool] Bool
+
+-- a composite (in z) whose tube and cap are X; with X = D j it is a composite of a composite,
+-- stuck in another dimension
+L : (X : Type 0) (i : 𝕀) → 𝕀 → Type 0
+L = λ X (i z : 𝕀). hcom 0 z (Type 0) [i = 0 ↦ _. X] X
+f : (i j : 𝕀) (a : L (D j) i 1) (P : L (D j) i 1 → Type 0) → P (coe 0 1 (z. L (D j) i 1) a) → P (coe 0 1 (z. L (D j) i 1) a)
+f = λ (i j : 𝕀) a P x. x

@@ -107,8 +107,10 @@ const inComment = (src: string, at: number): boolean => {
 
 /**
  * Hand-written mutants of code with no refusal site: the controlled-δ attempt
- * that gives up (conv.ts `unfold`, globals.ts `tick`). Each applies only where
- * its text occurs exactly once.
+ * that gives up (conv.ts `unfold`, globals.ts `tick`), and the tubes of coe at a
+ * line of extension types (kan.ts `coeExt`, eval.ts `system`), and a box made in
+ * another branch (eval.ts `refire`). Each applies only where its text occurs
+ * exactly once.
  */
 const CUSTOM: readonly { file: string; before: string; after: string }[] = [
   // any error in an attempt, not only GiveUp, is taken as a no
@@ -123,6 +125,34 @@ const CUSTOM: readonly { file: string; before: string; after: string }[] = [
   { file: "conv.ts", before: "const ATTEMPT = 1 << 12;", after: "const ATTEMPT = 0;" },
   // an attempt never gives up
   { file: "globals.ts", before: "if (this.steps > this.attemptUntil) throw GIVE_UP;", after: "" },
+  // coe at a line of extension types (kan.ts `coeExt`, the F5 fix): a tube takes the body of
+  // face k of the type at y by its place, as before the fix
+  {
+    file: "kan.ts",
+    before: "start.faces(dims).map((f) => ({\n      cof: f.cof,\n      name: line.name,\n      body: (y) => coe(g, y, s, family, system(g, ext(y).faces(dims))),",
+    after: "start.faces(dims).map((f, k) => ({\n      cof: f.cof,\n      name: line.name,\n      body: (y) => coe(g, y, s, family, at(ext(y).faces(dims), k).body()),",
+  },
+  // a tube reads the boundary of the type at r, not at y
+  { file: "kan.ts", before: "system(g, ext(y).faces(dims))", after: "system(g, start.faces(dims))" },
+  // a tube takes the first face's body, whichever face holds
+  { file: "kan.ts", before: "system(g, ext(y).faces(dims))", after: "at(ext(y).faces(dims), 0).body()" },
+  // coe at an extension type with faces is the coe of its family, with no tubes
+  { file: "kan.ts", before: "if (free) return moved;", after: "return moved;" },
+  // the hcom that puts the boundary back is at the family at r
+  { file: "kan.ts", before: "return hcom(g, r, s, ext(s).family(dims), tubes, moved);", after: "return hcom(g, r, s, ext(r).family(dims), tubes, moved);" },
+  // a system never picks the face that holds; it stays a split
+  { file: "eval.ts", before: "return pickFace(g, faces) ?? { tag: \"Split\", faces };", after: "return { tag: \"Split\", faces };" },
+  // a box made in another branch (eval.ts `refire`, the A2 fix): a box whose side is a box does
+  // not compute, as before the fix
+  {
+    file: "eval.ts",
+    before: "const side = w.sides.find((x) => holds(g.branch, x.cof));\n    if (side !== undefined) return side.side();\n    return dimEq(g, w.r, w.s) ? w.cap : null;",
+    after: "const v = box(g, w.r, w.s, w.type, w.sides, w.cap);\n    return v === w || v.tag === \"Box\" ? null : v;",
+  },
+  // a box takes its first side, whichever face holds
+  { file: "eval.ts", before: "w.sides.find((x) => holds(g.branch, x.cof))", after: "w.sides.find(() => true)" },
+  // a box at r = s does not compute to its cap
+  { file: "eval.ts", before: "return dimEq(g, w.r, w.s) ? w.cap : null;", after: "return null;" },
 ];
 export function mutants(dir: string): Mutant[] {
   const all: Mutant[] = [];
@@ -164,9 +194,16 @@ export function mutants(dir: string): Mutant[] {
   return all;
 }
 
+// The worktree is not beside AnTT's checkout, so the gate's own fallback (../rattle/antt) misses
+// it there: point it at the checkout beside this repository unless the caller chose one.
+const gateEnv: Record<string, string | undefined> =
+  process.env["ANTT_FIXTURES"] === undefined && process.env["ANTT_REPO"] === undefined
+    ? { ...process.env, ANTT_REPO: resolve(here, "../rattle/antt") }
+    : { ...process.env };
+
 function run(cmd: string[]): { code: number | null; out: string; ms: number } {
   const t0 = performance.now();
-  const p = Bun.spawnSync(cmd, { cwd: tree, stdout: "pipe", stderr: "pipe", timeout: limitMs, env: { ...process.env } });
+  const p = Bun.spawnSync(cmd, { cwd: tree, stdout: "pipe", stderr: "pipe", timeout: limitMs, env: gateEnv });
   return { code: p.exitCode, out: `${p.stdout.toString()}\n${p.stderr.toString()}`, ms: performance.now() - t0 };
 }
 

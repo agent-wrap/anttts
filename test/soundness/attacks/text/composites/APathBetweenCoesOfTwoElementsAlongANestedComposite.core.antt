@@ -1,0 +1,17 @@
+-- expect: reject [BoundaryMismatch] p
+-- A2 as first found (fixed in 4519f90): the twin, a path from a coe along a line of composites of a
+-- composite to the same coe, was refused. The attack: the coes of two elements are not equal.
+data Bool : Type 0 where
+  true  : Bool
+  false : Bool
+
+-- a composite that computes to Bool only where j = 0
+D : 𝕀 → Type 0
+D = λ (j : 𝕀). hcom 0 1 (Type 0) [j = 0 ↦ _. Bool] Bool
+
+-- a composite (in z) whose tube and cap are X; with X = D j it is a composite of a composite,
+-- stuck in another dimension
+L : (X : Type 0) (i : 𝕀) → 𝕀 → Type 0
+L = λ X (i z : 𝕀). hcom 0 z (Type 0) [i = 0 ↦ _. X] X
+p : (i j : 𝕀) (a b : L (D j) i 0) → Path (L (D j) i 1) (coe 0 1 (z. L (D j) i z) a) (coe 0 1 (z. L (D j) i z) b)
+p = λ (i j : 𝕀) a b. ⟨_⟩ coe 0 1 (z. L (D j) i z) a
