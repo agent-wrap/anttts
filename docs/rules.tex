@@ -1575,7 +1575,7 @@ The kernel tries H5.2 and H5.3 first.
 \diff{kernel computes where the theory is silent}{H$\Pi$.2}{the $\Pi$ arm of \code{hcomStep} also fires on a $\Pi$ over $\I$, $\F$ or $[\varphi]$}{%
 As at H$\Pi$.1: the arm does not look at the sort of the domain. No checked term reaches it, because
 \code{inferHCom} asks for a Kan type (\code{kanOperand}) and \code{piSort} makes such a $\Pi$ a pretype.
-Evidence: kan.ts 155--156, 177--189, 417--426; check.ts 118--134, 507.}
+Evidence: kan.ts 156--157, 178--190, 421--430; check.ts 118--134, 507.}
 \end{rul}
 
 \subsection{At records}
@@ -1618,7 +1618,11 @@ With $n = 0$ both right sides are $\rec()$. The same at a declared record ($\Del
 \begin{rul}{he-1a}{HE.1a}{$\cst{coe}$ at $\Ext$, where the face is not false}
 \[ \Gamma \vdash \coe{r}{s}{z.\Ext(\bar\imath.A; \varphi \mapsto u)}\,e \jeq \elam\bigl(\bar\imath \mapsto \ins(\com{r}{s}{z.A}\,\tube{\varphi \mapsto z.u}{(e \eat \bar\imath)})\bigr) \]
 where $\varphi$ is not false for fresh $\bar\imath$.
-\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{coeExt}, with \code{cube}}
+A face of an extension type names only $\bar\imath$, so $\varphi$ is one face along the line; the kernel
+takes it from the type at $r$. The type at $z$ can write its faces in another way (another order, or one
+union for two faces). Thus each tube reads $u$ at $z$ as a split (L2.1): the face that holds where the tube
+is read, else a stuck split. It does not take the face at the same place in the list.
+\src{theory.md \S8, ``The Kan equations''}{kan.ts \code{coeExt}, with \code{cube}; the boundary at $z$: eval.ts \code{system}}
 \end{rul}
 
 \begin{rul}{he-1b}{HE.1b}{$\cst{coe}$ at $\Ext$, where the face is false}
@@ -2590,7 +2594,7 @@ Each row is a red note above, under the rule that it names. The kinds:
 \end{itemize}
 By the argument in each note, no difference makes the kernel accept a term that the theory refuses; the
 argument for Difference~\ref{diff:k10} rests on K0, which AnTT states but does not prove.
-Evidence names lines of \texttt{src/kernel} at commit e905fa8.
+Evidence names lines of \texttt{src/kernel} at commit 5491504.
 
 {\small
 \begin{longtable}{@{}r p{2.6cm} p{3.4cm} p{8.6cm}@{}}
