@@ -1,0 +1,16 @@
+-- expect: accept
+-- Found by test/soundness/laws (nf-conv, delta and subst-beta on accept/universe). AnTT accepts this text.
+-- This repository's kernel refuses it with "Internal: projection from a VIn": η at a V type (conv.ts, case "VTy") compares the two
+-- values again under a face where the type computes, but apply, proj and extApp in eval.ts only
+-- force the value, so a VIn made at the generic dimension is not computed there (whnf's refire would). Fixed in 515a672.
+record Wrap : Type 1 where
+  T : Type 0
+
+IdIsEquiv : Type 1
+IdIsEquiv = (b : Wrap) → IsContr {1} (Fiber {1} Wrap Wrap (λ x. x) b)
+
+idEquiv : IdIsEquiv → Equiv {1} Wrap Wrap
+idEquiv = λ c. record { 0 = λ x. x; 1 = c }
+
+same : (c : IdIsEquiv) (w : Wrap) (j : 𝕀) → Path (V j Wrap Wrap (idEquiv c)) (vin j Wrap Wrap (idEquiv c) w w) (vin j Wrap Wrap (idEquiv c) w w)
+same = λ c w (j : 𝕀). ⟨_⟩ vin j Wrap Wrap (idEquiv c) w w

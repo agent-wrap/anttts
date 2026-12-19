@@ -1,0 +1,14 @@
+-- expect: accept
+-- Found by test/soundness/laws (nf-conv, delta and subst-beta on accept/universe). AnTT accepts this text.
+-- This repository's kernel refuses it with "Internal: application of a Box": η at a composite type (conv.ts, the composite case) compares the two
+-- values again under a face where the type computes, but apply, proj and extApp in eval.ts only
+-- force the value, so a Box made at the generic dimension is not computed there (whnf's refire would). Fixed in 515a672.
+data Bool : Type 0 where
+  true : Bool
+  false : Bool
+
+F : Type 0
+F = Bool → Bool
+
+same : (f : F) (i : 𝕀) → Path (hcom 0 1 (Type 0) [i = 0 ↦ z. F] F) (box 0 1 F [i = 0 ↦ (z. F) f] f) (box 0 1 F [i = 0 ↦ (z. F) f] f)
+same = λ f (i : 𝕀). ⟨_⟩ box 0 1 F [i = 0 ↦ (z. F) f] f

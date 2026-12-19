@@ -35,12 +35,23 @@ A core file with axioms is "refused" by `antt check` unless each axiom is named 
 
 `laws/laws.ts` checks laws on well-typed terms: every definition of a corpus, and terms made from them by their types (an application to an argument of the domain type or to an endpoint, `@` at endpoints, `out_s`, a projection). The laws are listed at the top of the file: subject reduction, conversion is reflexive, symmetric and transitive, read-back is stable, substitution keeps types, faces agree with typing, and checks of a path or a system hold exactly when the two ends convert. The substitution and the α-equality are written in the harness, not taken from the kernel.
 
+A definition at level parameters also takes part at level 0 (each parameter set to 0), so that the closed types of the corpus can be its arguments. An instance that reaches the step budget (`--budget`, default 2,000,000 per instance) is undecided, not a pass.
+
+`laws/oracle.ts` uses AnTT as an oracle for this kernel's conversion. For each pair `a, b : T` that the path law compares, it writes the fixture's text with one more definition, `soundnessLawCheck : Path T a b = ⟨_⟩ a`, and runs `antt check` on it. AnTT must accept exactly when this kernel's `conv` said yes. A pair at level parameters has no closed text and is skipped. The class `print-ambiguous` counts texts where the printer wrote a constructor name that two sorts share (both kernels refuse those alike).
+
 ```sh
-bun run soundness:laws -- --seed=1                      # every accepted fixture
+bun run soundness:laws -- --seed=1                      # every accepted fixture, about 80 s
 bun run soundness:laws-std -- --seed=1 --std-seeds=2000 # AnTT's std export (see TASK-1 notes for /tmp/antt-std.export)
-bun test test/soundness/                                # the unit tests and a sample of the laws
+bun run soundness:oracle -- --per-file=200              # every accepted fixture, about 2 minutes, 4 antt processes
+bun test test/soundness/repro.test.ts test/soundness/fuzz test/soundness/laws   # the unit tests and a sample of the laws
 ```
 
 ## Reproducers
 
-`repro/` holds the minimal texts of the faults that these tests found, one file each, with what both kernels say. `repro.test.ts` holds each one to its expected verdict (skipped while the fault is open).
+`repro/` holds the minimal texts of the faults that these tests found, one file each, with what both kernels say. `repro.test.ts` holds each one to its expected verdict (skipped while the fault is open):
+
+| fault | file | status |
+|---|---|---|
+| F1: a diagonal face and an end face had one key | `DiagonalFaceKeyedAsAnEndpoint` | fixed in 42c3e64 |
+| F2: two different Church numerals take more than 200,000,000 steps to tell apart (AnTT: 40 ms) | `ChurchThousandAgainstTenThousand` | open (speed; the kernel never accepts it) |
+| F3: η at a V type or a composite met a vin or a box made at the generic dimension | `VinComparedUnderItsFace*`, `BoxComparedUnderItsTubeApplied` | fixed in 515a672 |

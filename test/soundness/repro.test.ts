@@ -29,4 +29,27 @@ describe("reproducers", () => {
     expect(out.v).toBe("reject");
     expect(out.kind).toBe("InvalidSignature");
   });
+
+  // F3 (fixed in 515a672): η at a V type or a composite compares the values again under a face
+  // where the type computes; apply, proj and extApp in eval.ts only forced a value, so a vin or a
+  // box made at the generic dimension was not computed there and the kernel threw an Internal error.
+  for (const name of ["VinComparedUnderItsFaceProjected", "VinComparedUnderItsFaceApplied", "BoxComparedUnderItsTubeApplied"]) {
+    test(`F3: ${name} is accepted`, () => {
+      const out = runTs(repro(`${name}.core.antt`), STEPS);
+      expect(out.v).toBe("accept");
+    });
+  }
+
+  // F2 (open, a speed gap and not a wrong yes): AnTT refuses this text in about 40 ms; this
+  // kernel reaches its step limit (also at 200,000,000 steps) before it finds the mismatch.
+  test("F2: two different Church numerals are never accepted as equal", () => {
+    const out = runTs(repro("ChurchThousandAgainstTenThousand.core.antt"), STEPS);
+    expect(out.v).not.toBe("accept");
+  });
+
+  test.skip("F2: two different Church numerals are refused with TypeMismatch (open: speed gap)", () => {
+    const out = runTs(repro("ChurchThousandAgainstTenThousand.core.antt"), STEPS);
+    expect(out.v).toBe("reject");
+    expect(out.kind).toBe("TypeMismatch");
+  });
 });

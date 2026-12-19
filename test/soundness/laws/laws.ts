@@ -114,8 +114,19 @@ export interface Violation {
   readonly detail: string;
 }
 
+/** A pair compared by the path law, kept for oracle.ts (a, b : ty, all closed; conv: this kernel's answer). */
+export interface Pair {
+  readonly where: string;
+  readonly ty: Term;
+  readonly a: Term;
+  readonly b: Term;
+  readonly conv: boolean;
+}
+
 export class Laws {
   readonly counts = new Map<string, Count>();
+  /** When not null, the pairs of the path law are kept here. */
+  pairs: Pair[] | null = null;
   readonly violations: Violation[] = [];
   /** Pairs that convert while their normal forms differ (η can explain that): kept for a look, not violations. */
   readonly suspects: Violation[] = [];
@@ -469,6 +480,7 @@ function pairLaws(g: Globals, L: Laws, pool: readonly Element[], nfs: Map<Elemen
           if (e instanceof KernelError && e.kind === "IllSorted") return "skip";
           throw e;
         }
+        if (L.pairs !== null) L.pairs.push({ where: L.where, ty: tyTerm, a: a.term, b: b.term, conv: ab });
         let yes: boolean;
         try {
           check(g, emptyCtx, { tag: "ExtLam", name: "_", body: shift(a.term, 1) }, ev(g, path));
@@ -544,6 +556,8 @@ export interface Options {
   readonly only?: string;
   readonly maxFiles?: number;
   readonly root?: string;
+  /** Keep the pairs of the path law (for oracle.ts). */
+  readonly collect?: boolean;
 }
 
 /** The laws over the accepted fixtures. */
@@ -558,6 +572,7 @@ export function onFixtures(o: Options): { laws: Laws; files: number; slowest: [s
     files = files.filter((_, k) => k % step === 0).slice(0, o.maxFiles);
   }
   const L = new Laws(o.budget);
+  if (o.collect === true) L.pairs = [];
   const times: [string, number][] = [];
   for (const p of files) {
     const rel = relative(root, p);

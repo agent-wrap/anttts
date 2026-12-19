@@ -15,7 +15,8 @@
     "soundness:attacks": "bun run test/soundness/attacks/run.ts --quiet && bun test test/soundness/attacks/doors.test.ts",
     "soundness:fuzz": "bun run test/soundness/fuzz/run.ts",
     "soundness:laws": "bun run test/soundness/laws/laws.ts",
-    "soundness:laws-std": "bun run test/soundness/laws/laws.ts --corpus=std"
+    "soundness:laws-std": "bun run test/soundness/laws/laws.ts --corpus=std",
+    "soundness:oracle": "bun run test/soundness/laws/oracle.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",

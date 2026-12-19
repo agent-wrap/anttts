@@ -1,0 +1,20 @@
+-- expect: accept
+-- Found by test/soundness/laws (nf-conv, delta and subst-beta on accept/universe). AnTT accepts this text.
+-- This repository's kernel refuses it with "Internal: application of a VIn": η at a V type (conv.ts, case "VTy") compares the two
+-- values again under a face where the type computes, but apply, proj and extApp in eval.ts only
+-- force the value, so a VIn made at the generic dimension is not computed there (whnf's refire would). Fixed in 515a672.
+data Bool : Type 0 where
+  true : Bool
+  false : Bool
+
+F : Type 0
+F = Bool → Bool
+
+IdIsEquiv : Type 0
+IdIsEquiv = (b : F) → IsContr {0} (Fiber {0} F F (λ x. x) b)
+
+idEquiv : IdIsEquiv → Equiv {0} F F
+idEquiv = λ c. record { 0 = λ x. x; 1 = c }
+
+same : (c : IdIsEquiv) (f : F) (j : 𝕀) → Path (V j F F (idEquiv c)) (vin j F F (idEquiv c) f f) (vin j F F (idEquiv c) f f)
+same = λ c f (j : 𝕀). ⟨_⟩ vin j F F (idEquiv c) f f
